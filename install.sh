@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# OpRig bootstrap - one-line installer for ham radio tools on the ClockworkPi uConsole.
+# hConsole bootstrap - one-line installer for ham radio tools on the ClockworkPi uConsole.
 #
-#   curl -fsSL https://raw.githubusercontent.com/ko6ejv/oprig/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/ko6ejv/hConsole/main/install.sh | bash
 #
-# Fetches (or updates) OpRig into ~/.oprig, then opens the tool checklist.
-# Pass options through:  ... | bash -s -- --all     (see: oprig --help)
+# Fetches (or updates) hConsole into ~/.hconsole, then opens the tool checklist.
+# Pass options through:  ... | bash -s -- --all     (see: hconsole --help)
 set -euo pipefail
 
-REPO="${OPRIG_REPO:-https://github.com/ko6ejv/oprig}"
-DEST="${OPRIG_DIR:-$HOME/.oprig}"
+REPO="${HCONSOLE_REPO:-https://github.com/ko6ejv/hConsole}"
+DEST="${HCONSOLE_DIR:-$HOME/.hconsole}"
 
 if [ "$(id -u)" -eq 0 ]; then
-  echo "Run this as your normal user, not root. OpRig asks for sudo when it needs it." >&2
+  echo "Run this as your normal user, not root. hConsole asks for sudo when it needs it." >&2
   exit 1
 fi
 
@@ -27,11 +27,11 @@ else
 fi
 
 mkdir -p "$HOME/.local/bin"
-ln -sf "$DEST/oprig" "$HOME/.local/bin/oprig"
+ln -sf "$DEST/hconsole" "$HOME/.local/bin/hconsole"
 
 # When piped from curl, stdin is the script itself: hand the menu the real terminal.
 if [ -t 0 ]; then
-  exec "$DEST/oprig" "$@"
+  exec "$DEST/hconsole" "$@"
 else
-  exec "$DEST/oprig" "$@" < /dev/tty
+  exec "$DEST/hconsole" "$@" < /dev/tty
 fi

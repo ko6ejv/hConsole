@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# OpRig - pick-and-install ham radio tools for the ClockworkPi uConsole (and other Debian/Pi OS arm64 boxes).
+# hConsole - pick-and-install ham radio tools for the ClockworkPi uConsole (and other Debian/Pi OS arm64 boxes).
 set -uo pipefail
 
-OPRIG_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-export OPRIG_ROOT
+HCONSOLE_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export HCONSOLE_ROOT
 # shellcheck source=lib/common.sh
-. "$OPRIG_ROOT/lib/common.sh"
+. "$HCONSOLE_ROOT/lib/common.sh"
 
 VERSION="0.1.0"
 
 usage() {
   cat <<EOF
-OpRig $VERSION - ham radio tools for the uConsole
+hConsole $VERSION - ham radio tools for the uConsole
 
-  oprig                 open the checklist
-  oprig --all           install everything
-  oprig --defaults      install the recommended set (no menu)
-  oprig --only a,b,c    install just these modules (ids from --list)
-  oprig --list          list modules
-  oprig --dry-run ...   show what would happen, change nothing
-  oprig --update        update OpRig itself, then open the checklist
+  hconsole                 open the checklist
+  hconsole --all           install everything
+  hconsole --defaults      install the recommended set (no menu)
+  hconsole --only a,b,c    install just these modules (ids from --list)
+  hconsole --list          list modules
+  hconsole --dry-run ...   show what would happen, change nothing
+  hconsole --update        update hConsole itself, then open the checklist
 
-Log: $OPRIG_LOG
+Log: $HCONSOLE_LOG
 EOF
 }
 
@@ -31,7 +31,7 @@ declare -A M_NAME M_GROUP M_DESC M_DEFAULT M_FILE
 
 load_modules() {
   local f id
-  for f in "$OPRIG_ROOT"/modules/*.sh; do
+  for f in "$HCONSOLE_ROOT"/modules/*.sh; do
     id="$(basename "$f" .sh)"; id="${id#*-}"          # 10-wsjtx.sh -> wsjtx
     MODS+=("$id")
     M_FILE[$id]="$f"
@@ -59,7 +59,7 @@ pick_menu() {
   local h w
   h=$(( $(tput lines 2>/dev/null || echo 24) - 2 )); w=$(( $(tput cols 2>/dev/null || echo 80) - 4 ))
   [ "$h" -gt 40 ] && h=40; [ "$w" -gt 110 ] && w=110
-  whiptail --title "OpRig $VERSION" --separate-output \
+  whiptail --title "hConsole $VERSION" --separate-output \
     --checklist "Space = select, Enter = install. Already-installed tools are updated." \
     "$h" "$w" $((h - 8)) "${args[@]}" 3>&1 1>&2 2>&3
 }
@@ -74,7 +74,7 @@ run_module() {
     m_install
   )
   rc=$?
-  if [ $rc -eq 0 ]; then RESULT_OK+=("${M_NAME[$id]}"); else RESULT_BAD+=("${M_NAME[$id]}"); warn "${M_NAME[$id]} had a problem - see $OPRIG_LOG"; fi
+  if [ $rc -eq 0 ]; then RESULT_OK+=("${M_NAME[$id]}"); else RESULT_BAD+=("${M_NAME[$id]}"); warn "${M_NAME[$id]} had a problem - see $HCONSOLE_LOG"; fi
 }
 
 # --- main ------------------------------------------------------------------
@@ -86,14 +86,14 @@ main() {
       --defaults) mode=defaults ;;
       --only) mode=only; only="${2:-}"; shift ;;
       --list) mode=list ;;
-      --dry-run) export OPRIG_DRY=1 ;;
-      --update) git -C "$OPRIG_ROOT" pull --ff-only -q && exec "$0" ;;
+      --dry-run) export HCONSOLE_DRY=1 ;;
+      --update) git -C "$HCONSOLE_ROOT" pull --ff-only -q && exec "$0" ;;
       -h|--help) usage; exit 0 ;;
       *) echo "unknown option: $1"; usage; exit 1 ;;
     esac
     shift
   done
-  [ "$(id -u)" -eq 0 ] && { echo "Run as your normal user (OpRig uses sudo itself)."; exit 1; }
+  [ "$(id -u)" -eq 0 ] && { echo "Run as your normal user (hConsole uses sudo itself)."; exit 1; }
 
   load_modules
   [ "$mode" = list ] && { list_modules; exit 0; }
@@ -107,20 +107,20 @@ main() {
   esac
   [ ${#chosen[@]} -eq 0 ] && { echo "Nothing selected."; exit 0; }
   for id in "${chosen[@]}"; do
-    [ -n "${M_FILE[$id]:-}" ] || { echo "unknown module: $id (see oprig --list)"; exit 1; }
+    [ -n "${M_FILE[$id]:-}" ] || { echo "unknown module: $id (see hconsole --list)"; exit 1; }
   done
 
-  echo "=== OpRig $VERSION $(date)" >>"$OPRIG_LOG"
-  say "OpRig $VERSION on $(board_model) ($ARCH)"
+  echo "=== hConsole $VERSION $(date)" >>"$HCONSOLE_LOG"
+  say "hConsole $VERSION on $(board_model) ($ARCH)"
   if is_uconsole; then note "uConsole detected"; else note "Not a uConsole image - generic Debian/Pi OS install"; fi
-  if [ "$OPRIG_DRY" != 1 ]; then
+  if [ "$HCONSOLE_DRY" != 1 ]; then
     sudo -v || exit 1
     # keep sudo alive for long installs (module output goes to the log, so a prompt would be invisible)
     ( while true; do sudo -n true 2>/dev/null; sleep 50; kill -0 "$$" 2>/dev/null || exit; done ) &
     SUDO_KEEPALIVE=$!
     trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null' EXIT
   fi
-  mkdir -p "$OPRIG_OPT"
+  mkdir -p "$HCONSOLE_OPT"
 
   RESULT_OK=(); RESULT_BAD=()
   for id in "${chosen[@]}"; do run_module "$id"; done
@@ -128,7 +128,7 @@ main() {
   echo
   say "Done"
   if [ ${#RESULT_OK[@]} -gt 0 ]; then ok "installed: ${RESULT_OK[*]}"; fi
-  if [ ${#RESULT_BAD[@]} -gt 0 ]; then warn "check the log for: ${RESULT_BAD[*]}  ($OPRIG_LOG)"; fi
+  if [ ${#RESULT_BAD[@]} -gt 0 ]; then warn "check the log for: ${RESULT_BAD[*]}  ($HCONSOLE_LOG)"; fi
   note "Log out and back in once so serial-port and audio permissions take effect."
 }
 

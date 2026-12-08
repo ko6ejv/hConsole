@@ -3,7 +3,7 @@
 # desc: Live map of FT8/JS8 activity from WSJT-X
 # default: ON
 m_install() {
-  if [ "$OPRIG_DRY" != 1 ]; then
+  if [ "$HCONSOLE_DRY" != 1 ]; then
     curl -fsSL https://debian.gridtracker.org/gridtracker-debrepo.gpg | sudo tee /usr/share/keyrings/gridtracker.asc >/dev/null
     echo 'deb [signed-by=/usr/share/keyrings/gridtracker.asc] https://debian.gridtracker.org/debian/ ./' | sudo tee /etc/apt/sources.list.d/gridtracker.list >/dev/null
     APT_UPDATED=0

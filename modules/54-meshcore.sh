@@ -9,7 +9,7 @@ m_install() {
   desktop_entry meshcore "MeshCore CLI" "$HOME/.local/bin/meshcore-cli" "" "HamRadio;Network;" true
   # Native MeshCore stack on the uConsole AIO's SX1262 (SPI)
   apt_install python3-venv python3-dev
-  local venv="$OPRIG_OPT/pymc"
+  local venv="$HCONSOLE_OPT/pymc"
   run python3 -m venv "$venv"
   run "$venv/bin/pip" install -q --upgrade pip
   run "$venv/bin/pip" install -q "pymc-core[hardware]"

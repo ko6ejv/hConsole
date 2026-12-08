@@ -5,7 +5,7 @@
 m_install() {
   local ver
   ver="$(. /etc/os-release; echo "$VERSION_ID")"
-  if [ "$OPRIG_DRY" != 1 ]; then
+  if [ "$HCONSOLE_DRY" != 1 ]; then
     curl -fsSL "https://download.opensuse.org/repositories/network:/Meshtastic:/beta/Debian_${ver}/Release.key" \
       | gpg --dearmor | sudo tee /usr/share/keyrings/meshtastic.gpg >/dev/null
     echo "deb [signed-by=/usr/share/keyrings/meshtastic.gpg] https://download.opensuse.org/repositories/network:/Meshtastic:/beta/Debian_${ver}/ /" \

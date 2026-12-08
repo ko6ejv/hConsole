@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# Shared helpers for OpRig modules.
+# Shared helpers for hConsole modules.
 # shellcheck disable=SC2034
 
-OPRIG_ROOT="${OPRIG_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-OPRIG_LOG="${OPRIG_LOG:-$HOME/.oprig.log}"
-OPRIG_OPT="${OPRIG_OPT:-$HOME/.local/opt/oprig}"
-OPRIG_DRY="${OPRIG_DRY:-0}"
+HCONSOLE_ROOT="${HCONSOLE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+HCONSOLE_LOG="${HCONSOLE_LOG:-$HOME/.hconsole.log}"
+HCONSOLE_OPT="${HCONSOLE_OPT:-$HOME/.local/opt/hconsole}"
+HCONSOLE_DRY="${HCONSOLE_DRY:-0}"
 ARCH="$(dpkg --print-architecture 2>/dev/null || uname -m)"
 APPS_DIR="$HOME/.local/share/applications"
 
 c_yel=$'\033[1;33m'; c_grn=$'\033[1;32m'; c_red=$'\033[1;31m'; c_dim=$'\033[2m'; c_off=$'\033[0m'
 
-say()  { printf '%s>> %s%s\n' "$c_yel" "$*" "$c_off"; echo ">> $*" >>"$OPRIG_LOG"; }
-ok()   { printf '%s   ok: %s%s\n' "$c_grn" "$*" "$c_off"; echo "   ok: $*" >>"$OPRIG_LOG"; }
-warn() { printf '%s   !! %s%s\n' "$c_red" "$*" "$c_off"; echo "   !! $*" >>"$OPRIG_LOG"; }
-note() { printf '%s   %s%s\n' "$c_dim" "$*" "$c_off"; echo "   $*" >>"$OPRIG_LOG"; }
+say()  { printf '%s>> %s%s\n' "$c_yel" "$*" "$c_off"; echo ">> $*" >>"$HCONSOLE_LOG"; }
+ok()   { printf '%s   ok: %s%s\n' "$c_grn" "$*" "$c_off"; echo "   ok: $*" >>"$HCONSOLE_LOG"; }
+warn() { printf '%s   !! %s%s\n' "$c_red" "$*" "$c_off"; echo "   !! $*" >>"$HCONSOLE_LOG"; }
+note() { printf '%s   %s%s\n' "$c_dim" "$*" "$c_off"; echo "   $*" >>"$HCONSOLE_LOG"; }
 
 # run CMD...  - runs (or prints in dry-run), output to the log
 run() {
-  echo "+ $*" >>"$OPRIG_LOG"
-  if [ "$OPRIG_DRY" = 1 ]; then note "[dry-run] $*"; return 0; fi
-  "$@" >>"$OPRIG_LOG" 2>&1
+  echo "+ $*" >>"$HCONSOLE_LOG"
+  if [ "$HCONSOLE_DRY" = 1 ]; then note "[dry-run] $*"; return 0; fi
+  "$@" >>"$HCONSOLE_LOG" 2>&1
 }
 
 APT_UPDATED=0
@@ -60,9 +60,9 @@ fetch() { run curl -fL --retry 3 -o "$2" "$1"; }
 # desktop_entry ID "Name" "Exec" "Icon" "Categories" ["Terminal=true|false"]
 desktop_entry() {
   local id="$1" name="$2" exec="$3" icon="${4:-}" cats="${5:-HamRadio;}" term="${6:-false}"
-  [ "$OPRIG_DRY" = 1 ] && { note "[dry-run] menu entry: $name"; return 0; }
+  [ "$HCONSOLE_DRY" = 1 ] && { note "[dry-run] menu entry: $name"; return 0; }
   mkdir -p "$APPS_DIR"
-  cat >"$APPS_DIR/oprig-$id.desktop" <<EOF
+  cat >"$APPS_DIR/hconsole-$id.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$name

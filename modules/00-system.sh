@@ -12,7 +12,7 @@ m_install() {
   if [ -n "$part_sz" ] && [ -n "$disk_sz" ] && [ $((part_sz * 100 / disk_sz)) -lt 90 ]; then
     if command -v raspi-config >/dev/null; then
       run sudo raspi-config nonint do_expand_rootfs
-      warn "System partition will grow to fill the card on the next reboot - reboot, then run oprig again."
+      warn "System partition will grow to fill the card on the next reboot - reboot, then run hconsole again."
     else
       warn "System partition only uses $((part_sz / 1073741824)) GB of a $((disk_sz / 1073741824)) GB card - expand it before installing much."
     fi
@@ -20,7 +20,7 @@ m_install() {
     ok "storage already uses the whole card"
   fi
   if [ -d /etc/NetworkManager/conf.d ]; then
-    [ "$OPRIG_DRY" = 1 ] || printf '[connection]\nwifi.powersave = 2\n' | sudo tee /etc/NetworkManager/conf.d/oprig-wifi-powersave.conf >/dev/null
+    [ "$HCONSOLE_DRY" = 1 ] || printf '[connection]\nwifi.powersave = 2\n' | sudo tee /etc/NetworkManager/conf.d/hconsole-wifi-powersave.conf >/dev/null
     ok "WiFi power-save off (applies after reconnect/reboot)"
   fi
   add_groups dialout audio plugdev

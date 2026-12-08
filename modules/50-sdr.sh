@@ -4,8 +4,8 @@
 # default: OFF
 m_install() {
   apt_install rtl-sdr gqrx-sdr rtl-433 dump1090-mutability
-  if [ "$OPRIG_DRY" != 1 ]; then
-    echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/oprig-rtlsdr.conf >/dev/null
+  if [ "$HCONSOLE_DRY" != 1 ]; then
+    echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/hconsole-rtlsdr.conf >/dev/null
   fi
   note "Test the dongle with: rtl_test -t   (unplug/replug or reboot once first)"
 }

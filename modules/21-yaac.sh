@@ -4,7 +4,7 @@
 # default: ON
 m_install() {
   apt_install default-jre unzip
-  local d="$OPRIG_OPT/yaac"
+  local d="$HCONSOLE_OPT/yaac"
   fetch https://www.ka2ddo.org/ka2ddo/YAAC.zip /tmp/YAAC.zip
   run mkdir -p "$d"
   run unzip -oq /tmp/YAAC.zip -d "$d"

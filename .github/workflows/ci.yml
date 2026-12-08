@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -x -s bash install.sh oprig lib/common.sh
+      - run: shellcheck -x -s bash install.sh hconsole lib/common.sh
       - run: shellcheck -S warning -s bash -e SC2148,SC2034 modules/*.sh
-      - run: ./oprig --list
-      - run: ./oprig --dry-run --defaults
+      - run: ./hconsole --list
+      - run: ./hconsole --dry-run --defaults
