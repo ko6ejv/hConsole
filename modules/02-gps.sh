@@ -4,7 +4,11 @@
 # default: ON
 m_install() {
   apt_install gpsd gpsd-clients chrony
-  local dev="" p
+  local dev="" p aio_on=0
+  # AIO v2: the GPS starts powered off - it's switched by GPIO 27 (high = on)
+  if is_uconsole && command -v pinctrl >/dev/null && [ "$HCONSOLE_DRY" != 1 ]; then
+    sudo pinctrl set 27 op dh && aio_on=1 && sleep 3
+  fi
   for p in /dev/ttyS0 /dev/ttyAMA0 /dev/ttyAMA1 /dev/ttyACM0 /dev/ttyUSB0; do
     [ -e "$p" ] || continue
     if [ "$HCONSOLE_DRY" != 1 ] && sudo timeout 3 sh -c "stty -F $p 9600 raw 2>/dev/null; head -c 600 $p" 2>/dev/null | grep -q '\$G[PN]'; then
@@ -16,6 +20,13 @@ m_install() {
     return 0
   fi
   [ "$HCONSOLE_DRY" = 1 ] && return 0
+  if [ "$aio_on" = 1 ]; then
+    # keep it powered after every boot (set after boot, not in config.txt: GPS chatter at power-on upsets the bootloader)
+    printf '[Unit]\nDescription=hConsole: power on the uConsole AIO v2 GPS\nBefore=gpsd.service\n[Service]\nType=oneshot\nExecStart=/usr/bin/pinctrl set 27 op dh\nExecStartPost=/bin/sleep 2\n[Install]\nWantedBy=multi-user.target\n' \
+      | sudo tee /etc/systemd/system/hconsole-aio-gps.service >/dev/null
+    run sudo systemctl daemon-reload
+    run sudo systemctl enable hconsole-aio-gps.service
+  fi
   printf 'START_DAEMON="true"\nUSBAUTO="true"\nDEVICES="%s"\nGPSD_OPTIONS="-n"\n' "$dev" | sudo tee /etc/default/gpsd >/dev/null
   if ! grep -q 'refclock SHM 0' /etc/chrony/chrony.conf 2>/dev/null; then
     echo 'refclock SHM 0 refid GPS offset 0.2 delay 0.2 noselect' | sudo tee -a /etc/chrony/chrony.conf >/dev/null
