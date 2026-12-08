@@ -129,7 +129,7 @@ field-where                     # your position and grid
 
 ![zones](docs/wallpaper-quadrants.png)
 
-Every install ends by sorting the desktop into four zones on the ZBM2 uConsole / Field Tools wallpaper (title in Audiowide; install the [Future Earth](https://www.cufonfonts.com/font/future-earth) font yourself and `hconsole --layout` switches to it): **VHF / UHF** top left, **HF** bottom left, **DIGITAL** top right, **ISM MESH** bottom right. Five favourites are pinned to the top taskbar: hConsole, WSJT-X, ZBM2 CW Tool, POTA spot and Nearest repeaters. Move things between zones or change the favourites in `~/.config/hconsole/layout.ini`, then run `hconsole --layout`.
+Every install ends by sorting the desktop icons into four corners (no lines or labels, just the icons grouped) on the ZBM2 uConsole / Field Tools wallpaper (title in Audiowide; install the [Future Earth](https://www.cufonfonts.com/font/future-earth) font yourself and `hconsole --layout` switches to it): **VHF / UHF** top left, **HF** bottom left, **DIGITAL** top right, **ISM MESH** bottom right. Five favourites are pinned to the top taskbar: hConsole, WSJT-X, ZBM2 CW Tool, POTA spot and Nearest repeaters. Move things between zones or change the favourites in `~/.config/hconsole/layout.ini`, then run `hconsole --layout`.
 
 ### Field Tools setup
 

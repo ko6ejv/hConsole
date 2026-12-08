@@ -205,18 +205,7 @@ def quadrant_wallpaper():
     s = Svg(W, H, 'hConsole quadrants')
     midx, midy = W // 2, TOP + (H - TOP) // 2
     s.extra.append(skull(f'translate({midx - 76} {midy - 88}) scale(0.106)').replace('fill="#ff8c00"', 'fill="#3a2600"'))
-    for x in range(0, W, 2):
-        s.rect(x, midy, 1, 1, DIM)
-    for y in range(TOP, H, 2):
-        s.rect(midx, y, 1, 1, DIM)
-    def right(t):
-        return W - 8 - (len(t) * 8 + 8)
-    labels = [(8, TOP + 4, 'VHF / UHF'), (8, midy + 5, 'HF'),
-              (right('DIGITAL'), TOP + 4, 'DIGITAL'), (right('ISM MESH'), midy + 5, 'ISM MESH')]
-    for x, y, t in labels:
-        w = len(t) * 8 + 8
-        s.rect(x, y, w, 16, ORANGE)
-        s.text(x + 4, y, t, BLACK)
+    # zones stay (icons are still sorted into them) but are not drawn: clean wallpaper
     s.text(W - 8 - 8 * 18, H - 17, 'hCONSOLE de KO6EJV', '#3a2600')
     cairosvg.svg2png(bytestring=s.render().encode(), write_to=os.path.join(DOCS, 'wallpaper-base.png'),
                      output_width=1280, output_height=720)
