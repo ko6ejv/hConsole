@@ -24,14 +24,23 @@ run() {
 }
 
 APT_UPDATED=0
+APT_STAMP="${TMPDIR:-/tmp}/hconsole-apt-updated.$$"
 apt_update_once() {
+  # modules run in subshells, so remember the update in a stamp file for the rest of this run
   [ "$APT_UPDATED" = 1 ] && return 0
+  [ -f "$APT_STAMP" ] && { APT_UPDATED=1; return 0; }
   APT_UPDATED=1
+  local out
+  out="$(mktemp)"
+  echo "+ sudo apt-get update -q" >>"$HCONSOLE_LOG"
+  if [ "$HCONSOLE_DRY" = 1 ]; then note "[dry-run] apt-get update"; rm -f "$out"; return 0; fi
   # one broken third-party repo makes apt-get update exit non-zero; carry on with what we have
-  if ! run sudo apt-get update -q; then
+  if ! sudo apt-get update -q >"$out" 2>&1; then
     warn "apt-get update reported errors (a repo may be down or broken) - continuing:"
-    grep -E '^(E|W|Err):' "$HCONSOLE_LOG" | tail -3 | sed 's/^/      /'
+    grep -E '^E:' "$out" | sort -u | head -3 | sed 's/^/      /'
   fi
+  cat "$out" >>"$HCONSOLE_LOG"; rm -f "$out"
+  touch "$APT_STAMP"
   return 0
 }
 

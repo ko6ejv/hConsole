@@ -10,7 +10,7 @@ m_install() {
       | gpg --dearmor | sudo tee /usr/share/keyrings/meshtastic.gpg >/dev/null
     echo "deb [signed-by=/usr/share/keyrings/meshtastic.gpg] https://download.opensuse.org/repositories/network:/Meshtastic:/beta/Debian_${ver}/ /" \
       | sudo tee /etc/apt/sources.list.d/meshtastic.list >/dev/null
-    APT_UPDATED=0
+    APT_UPDATED=0; rm -f "$APT_STAMP"
   fi
   apt_install meshtasticd
   desktop_entry meshtastic "Meshtastic (web)" "xdg-open http://localhost:9443" "$HCONSOLE_ROOT/docs/hconsole-icon.png" "HamRadio;Network;" false

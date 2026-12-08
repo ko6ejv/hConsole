@@ -166,6 +166,7 @@ main() {
   desktop_layout
   if [ ${#RESULT_BAD[@]} -gt 0 ]; then warn "check the log for: ${RESULT_BAD[*]}  ($HCONSOLE_LOG)"; fi
   note "Log out and back in once so serial-port and audio permissions take effect."
+  rm -f "$APT_STAMP"
 }
 
 main "$@"

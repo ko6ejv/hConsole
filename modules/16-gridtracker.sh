@@ -16,7 +16,7 @@ m_install() {
   if [ "$HCONSOLE_DRY" != 1 ]; then
     curl -fsSL https://debian.gridtracker.org/gridtracker-debrepo.gpg | sudo tee /usr/share/keyrings/gridtracker.asc >/dev/null
     echo 'deb [signed-by=/usr/share/keyrings/gridtracker.asc] https://debian.gridtracker.org/debian/ ./' | sudo tee "$GT_LIST" >/dev/null
-    APT_UPDATED=0
+    APT_UPDATED=0; rm -f "$APT_STAMP"
   fi
   apt_update_once
   if apt_has gridtracker2; then apt_install gridtracker2
