@@ -23,6 +23,13 @@ m_install() {
     [ "$HCONSOLE_DRY" = 1 ] || printf '[connection]\nwifi.powersave = 2\n' | sudo tee /etc/NetworkManager/conf.d/hconsole-wifi-powersave.conf >/dev/null
     ok "WiFi power-save off (applies after reconnect/reboot)"
   fi
+  # clear out a GridTracker repo left broken by an earlier run (it fails apt-get update for everything)
+  if [ -f /etc/apt/sources.list.d/gridtracker.list ] && [ "$HCONSOLE_DRY" != 1 ] \
+     && ! curl -fsI -m 20 https://debian.gridtracker.org/debian/Release >/dev/null 2>&1 \
+     && ! curl -fsI -m 20 https://debian.gridtracker.org/debian/InRelease >/dev/null 2>&1; then
+    sudo rm -f /etc/apt/sources.list.d/gridtracker.list
+    note "removed the GridTracker repo (its server is broken right now)"
+  fi
   add_groups dialout audio plugdev
   apt_install curl wget unzip file gnupg ca-certificates whiptail
 }
