@@ -14,6 +14,7 @@ Parts list and assembly notes for building a ham-ready uConsole from scratch. Pr
 | 6 | **Antennas** | [ZBM2 Industries](https://zbm2industries.com) | $40 each | LoRa, GPS, SDR and WiFi/Bluetooth: see below |
 | 7 | **USB-C charger, 5 V / 3 A** | any | | The uConsole charges and runs from the USB-C port on the battery side. |
 | 8 | **ELECOM NESTOUT Gear Case, Small** | [Amazon](https://www.amazon.com/dp/B0FV2KGSBS?linkCode=ml1&tag=zbm2industrie-20&linkId=c5d39cf93e058ded74b76eefcc7d1734), [nestout.com](https://nestout.com/products/gear-case-small), [Field & Stream](https://shop.fieldandstream.com/products/gear-case-small) | about $50–60 | Square zip-up hard case, 8.7 × 8.7 × 3.9 in, black or sand. Holds the uConsole, charger, spare 18650s and antennas. KO6EJV's pick. |
+| 9 | **Antenna support (3D print)** | [MakerWorld: Clockwork uConsole HackerGadgets Antenna Support](https://makerworld.com/en/models/2844499-clockwork-uconsole-hackergadgets-antenna-support) | free to print | Printed support for the antennas on the AIO board. |
 
 <sub>As an Amazon Associate, ZBM2 Industries earns from qualifying purchases made through Amazon links on this page. It costs you nothing extra.</sub>
 
