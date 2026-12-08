@@ -13,6 +13,7 @@ Parts list and assembly notes for building a ham-ready uConsole from scratch. Pr
 | 5 | **HackerGadgets AIO V2** (RTL-SDR, LoRa, GPS, RTC, USB hub, Ethernet) | [HackerGadgets](https://hackergadgets.com) | $92 | Replaces the stock Ext. module. LoRa comes tuned for 860–960 MHz (915 US). A 433 MHz LoRa version costs $5 more. HackerGadgets also sells an upgrade kit with an NVMe adapter and battery board. |
 | 6 | **Antennas** | [ZBM2 Industries](https://zbm2industries.com) | $40 each | LoRa, GPS, SDR and WiFi/Bluetooth: see below |
 | 7 | **USB-C charger, 5 V / 3 A** | any | | The uConsole charges and runs from the USB-C port on the battery side. |
+| 8 | **NESTOUT Gear Case, Small** | NESTOUT (Amazon, [Field & Stream](https://shop.fieldandstream.com/products/gear-case-small)) | about $50–60 | Square zip-up hard case, 8.7 × 8.7 × 3.9 in, black or sand. Holds the uConsole, charger, spare 18650s and antennas. KO6EJV's pick. |
 
 ### Antennas from ZBM2
 
@@ -24,11 +25,11 @@ Everything below is on [zbm2industries.com](https://zbm2industries.com). All the
 | [V2 Mesh Whip 915 MHz](https://zbm2industries.com/products/v2-mesh-whip) | AIO LoRa port: most range | $39.99 |
 | [The Stubby, GPS (L1)](https://zbm2industries.com/products/the-stubby-antenna) | AIO GPS port | $40 |
 | [The Stubby, Bluetooth/WiFi](https://zbm2industries.com/products/the-stubby-antenna) | WiFi / Bluetooth | $40 |
-| The Stubby, LoRa | AIO LoRa port, short and pocketable | coming soon |
+| [The Stubby, BNC tri-band (2 m / 70 cm / 900)](https://zbm2industries.com/products/the-stubby-antenna) | AIO LoRa port (915) or SDR, short and pocketable. Needs the SMA M to BNC F adapter | $40 |
 | [Foul Weather Whip V2 Ham](https://zbm2industries.com/products/foul-weather-whip-antenna-v2) | AIO SDR port: 2 m / 70 cm receive | $38.99 |
-| [SMA F to BNC F](https://zbm2industries.com/products/sma-f-to-bnc-f-adapter) / [SMA M to BNC F](https://zbm2industries.com/products/sma-male-to-bnc-female-adapter) adapters | BNC antennas on SMA ports | $8.99 |
+| [SMA M to BNC F adapter](https://zbm2industries.com/products/sma-male-to-bnc-female-adapter) | Any BNC antenna (Stubby tri-band, Foul Weather) on the AIO ports | $8.99 |
 
-Check your AIO board's connector gender before ordering an antenna or adapter.
+The AIO V2's antenna jacks across the top are **SMA female**, so use SMA-male antennas, or the SMA-male-to-BNC-female adapter for BNC antennas.
 
 ## Assembly
 

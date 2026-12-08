@@ -112,6 +112,18 @@ field-where                     # your position and grid
 
 **Get spotted faster.** `field-spot` reads your frequency and mode straight off the radio, picks the park you're standing in from GPS, and posts to pota.app in one command (it remembers the park for the rest of the activation). Run it with `--auto` and it re-spots by itself every time you change band or mode, waiting until you've settled on the new frequency. On CW, POTA's RBN gateway keeps your spot fresh once you've been spotted: call `CQ POTA` with clean spacing.
 
+### Screenshots
+
+| ZBM2 Field Tools: satellite passes with Doppler-ready frequencies | Nearest repeaters from GPS, one key to tune the radio |
+|---|---|
+| ![field-sats](docs/shots/sats.svg) | ![field-repeaters](docs/shots/repeaters.svg) |
+| **ZBM2 CW Tool: live QSO** | **ZBM2 CW Tool: pileup** |
+| ![CW Tool QSO](docs/shots/cw-qso.png) | ![CW Tool pileup](docs/shots/cw-pileup.png) |
+
+![field-spot](docs/shots/spot.svg)
+
+<sub>Field Tools shots are the real programs run by `tools/term_shots.py` on saved data (repeater list is sample data). Regenerate them with `python3 tools/term_shots.py`.</sub>
+
 ### Desktop zones
 
 ![zones](docs/wallpaper-quadrants.png)
