@@ -3,7 +3,7 @@
 
     python3 tools/make_art.py      (needs Pillow; writes docs/*.svg, docs/badges/*.svg, docs/social-preview.png)
 """
-import os
+import os, sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -204,7 +204,7 @@ def quadrant_wallpaper():
     W, H, TOP = 640, 360, 18          # half-scale grid, rendered x2 -> 1280x720; TOP = panel height
     s = Svg(W, H, 'hConsole quadrants')
     midx, midy = W // 2, TOP + (H - TOP) // 2
-    s.extra.append(skull(f'translate({midx - 62} {midy - 44}) scale(0.075)').replace('fill="#ff8c00"', 'fill="#3a2600"'))
+    s.extra.append(skull(f'translate({midx - 76} {midy - 88}) scale(0.106)').replace('fill="#ff8c00"', 'fill="#3a2600"'))
     for x in range(0, W, 2):
         s.rect(x, midy, 1, 1, DIM)
     for y in range(TOP, H, 2):
@@ -217,10 +217,13 @@ def quadrant_wallpaper():
         w = len(t) * 8 + 8
         s.rect(x, y, w, 16, ORANGE)
         s.text(x + 4, y, t, BLACK)
-    s.text(midx - 8 * 9, H - 17, 'hCONSOLE de KO6EJV', '#3a2600')
-    cairosvg.svg2png(bytestring=s.render().encode(), write_to=os.path.join(DOCS, 'wallpaper-quadrants.png'),
+    s.text(W - 8 - 8 * 18, H - 17, 'hCONSOLE de KO6EJV', '#3a2600')
+    cairosvg.svg2png(bytestring=s.render().encode(), write_to=os.path.join(DOCS, 'wallpaper-base.png'),
                      output_width=1280, output_height=720)
-    print('wrote wallpaper-quadrants.png')
+    sys.path.insert(0, os.path.join(os.path.dirname(DOCS), 'lib'))
+    import wallpaper
+    wallpaper.render(os.path.join(DOCS, 'wallpaper-quadrants.png'), wallpaper.AUDIOWIDE)
+    print('wrote wallpaper-base.png + wallpaper-quadrants.png')
 
 
 if __name__ == '__main__':

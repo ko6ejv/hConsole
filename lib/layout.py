@@ -164,7 +164,24 @@ def restart_desktop():
     return True
 
 
+def pick_wallpaper():
+    """Re-render the title in Future Earth if it's installed here; else use the shipped wallpaper."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import wallpaper
+        if wallpaper.future_earth():
+            out = os.path.join(HOME, ".config", "hconsole", "wallpaper.png")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            wallpaper.render(out)
+            return out
+    except Exception:   # no PIL, bad font file... the shipped one is fine
+        pass
+    return WALLPAPER
+
+
 def main():
+    global WALLPAPER
+    WALLPAPER = pick_wallpaper()
     conf = load()
     desk = desktop_dir()
     icons = [os.path.basename(p) for p in glob.glob(os.path.join(desk, "*.desktop"))]
