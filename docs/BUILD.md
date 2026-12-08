@@ -13,7 +13,9 @@ Parts list and assembly notes for building a ham-ready uConsole from scratch. Pr
 | 5 | **HackerGadgets AIO V2** (RTL-SDR, LoRa, GPS, RTC, USB hub, Ethernet) | [HackerGadgets](https://hackergadgets.com) | $92 | Replaces the stock Ext. module. LoRa comes tuned for 860–960 MHz (915 US). A 433 MHz LoRa version costs $5 more. HackerGadgets also sells an upgrade kit with an NVMe adapter and battery board. |
 | 6 | **Antennas** | [ZBM2 Industries](https://zbm2industries.com) | $40 each | LoRa, GPS, SDR and WiFi/Bluetooth: see below |
 | 7 | **USB-C charger, 5 V / 3 A** | any | | The uConsole charges and runs from the USB-C port on the battery side. |
-| 8 | **ELECOM NESTOUT Gear Case, Small** | [Amazon](https://www.amazon.com/dp/B0FV2KGSBS), [nestout.com](https://nestout.com/products/gear-case-small), [Field & Stream](https://shop.fieldandstream.com/products/gear-case-small) | about $50–60 | Square zip-up hard case, 8.7 × 8.7 × 3.9 in, black or sand. Holds the uConsole, charger, spare 18650s and antennas. KO6EJV's pick. |
+| 8 | **ELECOM NESTOUT Gear Case, Small** | [Amazon](https://www.amazon.com/dp/B0FV2KGSBS?tag=zbm2industry-20), [nestout.com](https://nestout.com/products/gear-case-small), [Field & Stream](https://shop.fieldandstream.com/products/gear-case-small) | about $50–60 | Square zip-up hard case, 8.7 × 8.7 × 3.9 in, black or sand. Holds the uConsole, charger, spare 18650s and antennas. KO6EJV's pick. |
+
+<sub>As an Amazon Associate, ZBM2 Industries earns from qualifying purchases made through Amazon links on this page. It costs you nothing extra.</sub>
 
 ### Antennas from ZBM2
 
