@@ -1,29 +1,21 @@
 # name: GridTracker
 # group: Digital
-# desc: Live map of FT8/JS8 activity from WSJT-X
-# desktop: gridtracker*.desktop
+# desc: Live map of FT8/JS8 activity from WSJT-X (GridTracker 2)
+# desktop: gridtracker*.desktop GridTracker*.desktop
 # default: ON
-GT_LIST=/etc/apt/sources.list.d/gridtracker.list
 m_install() {
-  # The GridTracker repo sometimes serves no Release file; a broken repo breaks apt for everything,
-  # so only add it while it actually works, and take it back out if it doesn't.
-  if ! curl -fsI -m 20 https://debian.gridtracker.org/debian/Release >/dev/null 2>&1 \
-     && ! curl -fsI -m 20 https://debian.gridtracker.org/debian/InRelease >/dev/null 2>&1; then
-    [ "$HCONSOLE_DRY" = 1 ] || sudo rm -f "$GT_LIST"
-    warn "GridTracker's package server is down or broken right now - skipped. Try again later: hconsole --only gridtracker"
-    return 1
-  fi
-  if [ "$HCONSOLE_DRY" != 1 ]; then
-    curl -fsSL https://debian.gridtracker.org/gridtracker-debrepo.gpg | sudo tee /usr/share/keyrings/gridtracker.asc >/dev/null
-    echo 'deb [signed-by=/usr/share/keyrings/gridtracker.asc] https://debian.gridtracker.org/debian/ ./' | sudo tee "$GT_LIST" >/dev/null
-    APT_UPDATED=0; rm -f "$APT_STAMP"
-  fi
-  apt_update_once
-  if apt_has gridtracker2; then apt_install gridtracker2
-  elif apt_has gridtracker; then apt_install gridtracker
-  else
-    [ "$HCONSOLE_DRY" = 1 ] || sudo rm -f "$GT_LIST"
-    warn "GridTracker has no package for $ARCH in its repo yet - removed the repo again"; return 1
-  fi
+  # GridTracker dropped its apt repo; take the newest .deb straight from their downloads page.
+  [ "$HCONSOLE_DRY" = 1 ] || sudo rm -f /etc/apt/sources.list.d/gridtracker.list
+  local debarch url tmp
+  case "$ARCH" in arm64) debarch=arm64 ;; amd64) debarch=amd64 ;; armhf) debarch=armv7l ;; *) warn "no GridTracker build for $ARCH"; return 1 ;; esac
+  url="$(curl -fsSL https://gridtracker.org/index.php/downloads/gridtracker-downloads 2>/dev/null \
+    | grep -oE "https://download2\.gridtracker\.org/GridTracker2-[0-9.]+-${debarch}\.deb" | sort -uV | tail -1 || true)"
+  [ -n "$url" ] || { warn "couldn't find the GridTracker download for $debarch - get it from gridtracker.org"; return 1; }
+  if [ "$HCONSOLE_DRY" = 1 ]; then note "[dry-run] install $url"; return 0; fi
+  tmp="$(mktemp -d)"
+  fetch "$url" "$tmp/$(basename "$url")"
+  DEBIAN_FRONTEND=noninteractive run sudo apt-get install -y -q "$tmp/$(basename "$url")"
+  rm -rf "$tmp"
+  ok "$(basename "$url" .deb) installed"
   note "In WSJT-X: Settings > Reporting > tick 'Accept UDP requests' (port 2237)"
 }
