@@ -15,6 +15,14 @@ m_install() {
       dev="$p"; break
     fi
   done
+  if [ -z "$dev" ] && is_uconsole && command -v raspi-config >/dev/null && [ "$HCONSOLE_DRY" != 1 ] \
+     && ! grep -q '^enable_uart=1' /boot/firmware/config.txt 2>/dev/null; then
+    # the AIO GPS sits on the GPIO 14/15 serial port, which is off on a fresh image
+    run sudo raspi-config nonint do_serial_cons 1   # no login console on it
+    run sudo raspi-config nonint do_serial_hw 0     # serial port hardware on
+    warn "turned on the serial port the AIO GPS uses - reboot, then: hconsole --only gps"
+    return 0
+  fi
   if [ -z "$dev" ]; then
     warn "no GPS talking on the usual ports - plug one in (or enable the AIO GPS) and run this module again"
     return 0
