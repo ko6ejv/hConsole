@@ -40,7 +40,8 @@ INI
       warn "set your callsign and grid in ~/.config/hconsole/station.ini"
     fi
   fi
-  desktop_entry field-sats "Field: Satellite passes" "sh -c 'field-sats; echo; read -p \"Enter to close\" x'" "" "HamRadio;" true
-  desktop_entry field-repeaters "Field: Nearest repeaters" "sh -c 'field-repeaters; echo; read -p \"Enter to close\" x'" "" "HamRadio;" true
+  desktop_entry field-sats "Field: Satellite passes" "sh -c '$HOME/.local/bin/field-sats; echo; read -p \"Enter to close\" x'" "$HCONSOLE_ROOT/docs/hconsole-icon.png" "HamRadio;" true
+  desktop_entry field-repeaters "Field: Nearest repeaters" "sh -c '$HOME/.local/bin/field-repeaters; echo; read -p \"Enter to close\" x'" "$HCONSOLE_ROOT/docs/hconsole-icon.png" "HamRadio;" true
+  desktop_entry field-spot "Field: POTA spot" "sh -c '$HOME/.local/bin/field-spot --auto; echo; read -p \"Enter to close\" x'" "$HCONSOLE_ROOT/docs/hconsole-icon.png" "HamRadio;" true
   note "Try: field-sats   field-repeaters   field-spot (POTA self-spot)   field-spot --auto"
 }

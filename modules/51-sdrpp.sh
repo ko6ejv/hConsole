@@ -1,6 +1,7 @@
 # name: SDR++
 # group: SDR
 # desc: Fast, light SDR receiver with waterfall
+# desktop: *sdrpp*.desktop
 # default: OFF
 m_install() {
   if apt_has sdrpp; then apt_install sdrpp; return; fi

@@ -20,6 +20,7 @@ hConsole $VERSION - ham radio tools for the uConsole
   hconsole --list          list modules
   hconsole --dry-run ...   show what would happen, change nothing
   hconsole --update        update hConsole itself, then open the checklist
+  hconsole --desktop       put desktop icons on for everything already installed
 
 Log: $HCONSOLE_LOG
 EOF
@@ -27,7 +28,7 @@ EOF
 
 # --- module metadata -------------------------------------------------------
 MODS=()                     # ids, in file order
-declare -A M_NAME M_GROUP M_DESC M_DEFAULT M_FILE
+declare -A M_NAME M_GROUP M_DESC M_DEFAULT M_FILE M_DESKTOP
 
 load_modules() {
   local f id
@@ -39,6 +40,7 @@ load_modules() {
     M_GROUP[$id]="$(sed -n 's/^# group: //p' "$f")"
     M_DESC[$id]="$(sed -n 's/^# desc: //p' "$f")"
     M_DEFAULT[$id]="$(sed -n 's/^# default: //p' "$f")"
+    M_DESKTOP[$id]="$(sed -n 's/^# desktop: //p' "$f")"
   done
 }
 
@@ -79,7 +81,11 @@ run_module() {
     m_install
   )
   rc=$?
-  if [ $rc -eq 0 ]; then RESULT_OK+=("${M_NAME[$id]}"); else RESULT_BAD+=("${M_NAME[$id]}"); warn "${M_NAME[$id]} had a problem - see $HCONSOLE_LOG"; fi
+  if [ $rc -eq 0 ]; then desktop_icons "${M_DESKTOP[$id]}"; RESULT_OK+=("${M_NAME[$id]}"); else RESULT_BAD+=("${M_NAME[$id]}"); warn "${M_NAME[$id]} had a problem - see $HCONSOLE_LOG"; fi
+}
+
+hconsole_launcher() {
+  desktop_entry hconsole "hConsole" "$HCONSOLE_ROOT/hconsole" "$HCONSOLE_ROOT/docs/hconsole-icon.png" "HamRadio;System;" true
 }
 
 # --- main ------------------------------------------------------------------
@@ -91,6 +97,7 @@ main() {
       --defaults) mode=defaults ;;
       --only) mode=only; only="${2:-}"; shift ;;
       --list) mode=list ;;
+      --desktop) mode=desktop ;;
       --dry-run) export HCONSOLE_DRY=1 ;;
       --update) git -C "$HCONSOLE_ROOT" pull --ff-only -q && exec "$0" ;;
       -h|--help) usage; exit 0 ;;
@@ -102,6 +109,14 @@ main() {
 
   load_modules
   [ "$mode" = list ] && { list_modules; exit 0; }
+  if [ "$mode" = desktop ]; then
+    desktop_quick_exec
+    for id in "${MODS[@]}"; do desktop_icons "${M_DESKTOP[$id]}"; done
+    desktop_icons "hconsole-*.desktop"
+    hconsole_launcher
+    ok "desktop icons placed in $(desktop_dir)"
+    exit 0
+  fi
 
   local chosen=()
   case "$mode" in
@@ -127,6 +142,8 @@ main() {
   fi
   mkdir -p "$HCONSOLE_OPT"
 
+  desktop_quick_exec
+  hconsole_launcher
   RESULT_OK=(); RESULT_BAD=()
   for id in "${chosen[@]}"; do run_module "$id"; done
 

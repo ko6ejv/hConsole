@@ -1,6 +1,7 @@
 # name: GridTracker
 # group: Digital
 # desc: Live map of FT8/JS8 activity from WSJT-X
+# desktop: gridtracker*.desktop
 # default: ON
 m_install() {
   if [ "$HCONSOLE_DRY" != 1 ]; then

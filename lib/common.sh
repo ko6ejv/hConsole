@@ -57,6 +57,49 @@ gh_asset() {
 # fetch URL DEST
 fetch() { run curl -fL --retry 3 -o "$2" "$1"; }
 
+desktop_dir() {
+  local d
+  d="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
+  [ -n "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Desktop"
+  echo "$d"
+}
+
+# put_on_desktop FILE.desktop - copy a launcher to the desktop, runnable without the "execute?" prompt
+put_on_desktop() {
+  local src="$1" d
+  [ -f "$src" ] || return 0
+  [ "$HCONSOLE_DRY" = 1 ] && { note "[dry-run] desktop icon: $(basename "$src")"; return 0; }
+  d="$(desktop_dir)"; mkdir -p "$d"
+  cp -f "$src" "$d/" && chmod +x "$d/$(basename "$src")"
+  command -v gio >/dev/null 2>&1 && gio set "$d/$(basename "$src")" metadata::trusted true 2>/dev/null
+  return 0
+}
+
+# desktop_icons "glob glob ..." - find installed launchers by name and put them on the desktop
+desktop_icons() {
+  local p f found=0
+  for p in $1; do
+    for f in /usr/share/applications/$p /usr/local/share/applications/$p "$APPS_DIR"/$p; do
+      [ -f "$f" ] && { put_on_desktop "$f"; found=1; }
+    done
+  done
+  return 0
+}
+
+# pcmanfm (Pi OS desktop): launch .desktop icons straight away instead of asking every time
+desktop_quick_exec() {
+  [ "$HCONSOLE_DRY" = 1 ] && return 0
+  local c="$HOME/.config/libfm/libfm.conf"
+  mkdir -p "$(dirname "$c")"
+  if [ -f "$c" ] && grep -q '^quick_exec=' "$c"; then
+    sed -i 's/^quick_exec=.*/quick_exec=1/' "$c"
+  elif [ -f "$c" ] && grep -q '^\[config\]' "$c"; then
+    sed -i '/^\[config\]/a quick_exec=1' "$c"
+  else
+    printf '[config]\nquick_exec=1\n' >>"$c"
+  fi
+}
+
 # desktop_entry ID "Name" "Exec" "Icon" "Categories" ["Terminal=true|false"]
 desktop_entry() {
   local id="$1" name="$2" exec="$3" icon="${4:-}" cats="${5:-HamRadio;}" term="${6:-false}"
@@ -71,6 +114,7 @@ Icon=$icon
 Terminal=$term
 Categories=$cats
 EOF
+  put_on_desktop "$APPS_DIR/hconsole-$id.desktop"
 }
 
 add_groups() {

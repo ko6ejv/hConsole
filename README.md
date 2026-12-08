@@ -45,7 +45,7 @@ curl -fsSL https://raw.githubusercontent.com/ko6ejv/hConsole/main/install.sh | b
 
 <p align="center"><img src="docs/menu.svg" alt="The hConsole checklist" width="70%"></p>
 
-Tick what you want with **Space**, press **Enter**, and let it run. Then log out and back in once so the radio and audio permissions take effect. Run `hconsole` again any time to add tools or update the ones you have.
+Tick what you want with **Space**, press **Enter**, and let it run. Every app gets an icon in the menu **and on the desktop**, plus an hConsole icon to reopen the checklist. Then log out and back in once so the radio and audio permissions take effect. Run `hconsole` again any time to add tools or update the ones you have.
 
 ## What's inside
 
@@ -78,6 +78,7 @@ hconsole --all               # everything
 hconsole --list              # every module and its id
 hconsole --dry-run --all     # show what would happen, change nothing
 hconsole --update            # update hConsole, then open the checklist
+hconsole --desktop           # put desktop icons on for everything already installed
 ```
 
 Everything is logged to `~/.hconsole.log`. If a tool isn't packaged for your OS yet, hConsole says so and carries on with the rest.
