@@ -35,6 +35,7 @@ apt_update_once() {
   echo "+ sudo apt-get update -q" >>"$HCONSOLE_LOG"
   if [ "$HCONSOLE_DRY" = 1 ]; then note "[dry-run] apt-get update"; rm -f "$out"; return 0; fi
   # one broken third-party repo makes apt-get update exit non-zero; carry on with what we have
+  # shellcheck disable=SC2024  # the temp file is ours on purpose
   if ! sudo apt-get update -q >"$out" 2>&1; then
     warn "apt-get update reported errors (a repo may be down or broken) - continuing:"
     grep -E '^E:' "$out" | sort -u | head -3 | sed 's/^/      /'
