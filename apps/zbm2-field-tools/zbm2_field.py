@@ -589,6 +589,152 @@ def cmd_tune(conf, args):
         print(f"  {GRN + 'ok' if ok else RED + '!!'}{OFF} {step}")
 
 
+
+# ---------------------------------------------------------------- POTA self-spotting
+POTA_SPOT_URL = "https://api.pota.app/spot"
+POTA_PARKS_URL = "https://pota.app/all_parks_ext.csv"
+FT8_KHZ = [1840, 3573, 5357, 7074, 10136, 14074, 18100, 21074, 24915, 28074, 50313, 144174]
+FT4_KHZ = [3575, 7047.5, 10140, 14080, 18104, 21140, 24919, 28180, 50318]
+
+
+def rig_state(rig):
+    """(freq_hz, hamlib_mode) from rigctld."""
+    f = rig.cmd("+f")
+    m = rig.cmd("+m")
+    hz = next((int(float(l.split(":", 1)[1])) for l in f.splitlines() if l.startswith("Frequency:")), 0)
+    mode = next((l.split(":", 1)[1].strip() for l in m.splitlines() if l.startswith("Mode:")), "")
+    return hz, mode
+
+
+def pota_mode(hz, hamlib_mode):
+    khz = hz / 1000
+    if any(abs(khz - f) <= 3 for f in FT8_KHZ):
+        return "FT8"
+    if any(abs(khz - f) <= 3 for f in FT4_KHZ):
+        return "FT4"
+    m = (hamlib_mode or "").upper()
+    if m.startswith("CW"):
+        return "CW"
+    if m in ("USB", "LSB"):
+        return "SSB"
+    if m in ("FM", "FMN", "WFM"):
+        return "FM"
+    if m.startswith("PKT") or "DATA" in m:
+        return "DATA"
+    return m or "SSB"
+
+
+def parse_parks(text):
+    out = []
+    for r in csv.DictReader(io.StringIO(text)):
+        try:
+            if str(r.get("active", "1")) not in ("1", "true", "True"):
+                continue
+            out.append((r["reference"], r.get("name", ""), float(r["latitude"]), float(r["longitude"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def nearest_parks(lat, lon, parks, n=5):
+    scored = [(bearing_km(lat, lon, p[2], p[3])[1], p) for p in parks]
+    return sorted(scored)[:n]
+
+
+def session_file():
+    return os.path.join(CACHE_DIR, "activation.json")
+
+
+def remember_park(ref):
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    with open(session_file(), "w") as f:
+        json.dump({"park": ref, "at": time.time()}, f)
+
+
+def last_park(max_age_h=12):
+    try:
+        with open(session_file()) as f:
+            d = json.load(f)
+        return d["park"] if time.time() - d["at"] < max_age_h * 3600 else None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def post_pota_spot(activator, ref, khz, mode, comment, spotter=None):
+    body = json.dumps({"activator": activator, "spotter": spotter or activator, "reference": ref,
+                       "frequency": f"{khz:.1f}", "mode": mode, "source": "Web", "comments": comment}).encode()
+    req = urllib.request.Request(POTA_SPOT_URL, data=body, method="POST",
+                                 headers=dict(UA, **{"Content-Type": "application/json"}))
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return r.status
+
+
+def pick_park(conf, args):
+    if args.park:
+        ref = args.park.upper()
+        remember_park(ref)
+        return ref
+    ref = last_park()
+    if ref and not args.new:
+        print(f"{DIM}park {ref} (from this activation; --new to pick again){OFF}")
+        return ref
+    lat, lon, _ = where(conf)
+    try:
+        parks = parse_parks(cached("pota_parks.csv", POTA_PARKS_URL, 24 * 30))
+    except SystemExit:
+        parks = []
+    near = nearest_parks(lat, lon, parks) if parks else []
+    if not near:
+        sys.exit("Couldn't look up parks - give it directly: field-spot --park US-1234")
+    print(f"{AMBER}Nearest parks:{OFF}")
+    for i, (km, p) in enumerate(near, 1):
+        print(f"  {i}) {p[0]:<9} {p[1][:44]:<44} {km:5.1f} km")
+    choice = input("Which park? [1] ").strip() or "1"
+    ref = near[int(choice) - 1][1][0] if choice.isdigit() else choice.upper()
+    remember_park(ref)
+    return ref
+
+
+def cmd_spot(conf, args):
+    call = conf.get("station", "callsign").upper()
+    if call in ("", "N0CALL"):
+        sys.exit(f"Set your callsign in {CONF_FILE} first.")
+    ref = pick_park(conf, args)
+    if args.freq:
+        hz, mode = int(float(args.freq) * 1000), (args.mode or "").upper()
+        rig = None
+    else:
+        rig = Rig(conf)
+        if not rig.connect():
+            sys.exit("No radio - give it by hand: field-spot --freq 14062 --mode CW")
+        hz, hmode = rig_state(rig)
+        mode = (args.mode or pota_mode(hz, hmode)).upper()
+    comment = args.comment or "via hConsole"
+    last = None
+    while True:
+        key = (round(hz / 1000), mode)
+        if key != last and hz:
+            line = f"{call} @ {ref}  {hz / 1000:.1f} kHz {mode}"
+            if args.dry_run:
+                print(f"{DIM}[dry-run] would spot {line}{OFF}")
+            else:
+                try:
+                    post_pota_spot(call, ref, hz / 1000, mode, comment)
+                    print(f"{GRN}spotted{OFF} {line}  {DIM}{datetime.now():%H:%M}{OFF}")
+                except Exception as e:
+                    print(f"{RED}spot failed ({e}){OFF} - no internet? Try again when you have a bar, or use APRS/SMS.")
+            last = key
+        if not args.auto or not rig:
+            return
+        time.sleep(5)
+        # re-spot only after the new frequency has held for ~15 s (not while tuning around)
+        new = rig_state(rig)
+        if round(new[0] / 1000) != key[0] or pota_mode(*new) != mode:
+            time.sleep(15)
+            hz2, m2 = rig_state(rig)
+            if abs(hz2 - new[0]) < 1000:
+                hz, mode = hz2, (args.mode or pota_mode(hz2, m2)).upper()
+
 def cmd_where(conf, args):
     lat, lon, alt = where(conf, quiet=True)
     print(f"{AMBER}{lat:.5f}, {lon:.5f}  grid {latlon_to_grid(lat, lon)}  alt {alt:.0f} m{OFF}")
@@ -597,7 +743,7 @@ def cmd_where(conf, args):
 def main(argv=None):
     prog = os.path.basename(sys.argv[0])
     argv = sys.argv[1:] if argv is None else argv
-    if prog in ("field-sats", "field-repeaters", "field-where"):   # symlinked entry points
+    if prog in ("field-sats", "field-repeaters", "field-where", "field-spot"):   # symlinked entry points
         argv = [prog[6:]] + argv
     p = argparse.ArgumentParser(prog="zbm2-field", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd")
@@ -616,6 +762,14 @@ def main(argv=None):
     r.add_argument("--band", choices=["10m", "6m", "2m", "1.25m", "70cm"])
     r.add_argument("--fm", action="store_true", help="analog FM only")
     r.add_argument("--first", action="store_true", help="tune the first match")
+    sp = sub.add_parser("spot", help="self-spot your POTA activation")
+    sp.add_argument("--park", help="park reference, e.g. US-1234 (otherwise picked from GPS)")
+    sp.add_argument("--new", action="store_true", help="pick the park again")
+    sp.add_argument("--freq", help="kHz, if no radio is connected")
+    sp.add_argument("--mode", help="CW / SSB / FT8 ... (otherwise read from the radio)")
+    sp.add_argument("--comment")
+    sp.add_argument("--auto", action="store_true", help="keep running, re-spot on every QSY")
+    sp.add_argument("--dry-run", action="store_true")
     sub.add_parser("where", help="where am I")
     a = p.parse_args(argv)
     conf = load_conf()
@@ -630,6 +784,8 @@ def main(argv=None):
         else:
             a.query = " ".join(a.words) or None
             cmd_repeaters(conf, a)
+    elif a.cmd == "spot":
+        cmd_spot(conf, a)
     elif a.cmd == "where":
         cmd_where(conf, a)
     else:

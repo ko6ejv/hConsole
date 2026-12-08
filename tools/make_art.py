@@ -124,9 +124,9 @@ GROUPS = [
     ('MESH', 'Meshtastic  MeshCore  Reticulum'),
     ('SDR / AIO', 'SDR++  Gqrx  rtl_433  dump1090  GPS'),
     ('RIG', 'Hamlib  flrig  CHIRP  GridTracker'),
-    ('FIELD', 'ZBM2 Field Tools: sats + repeaters'),
+    ('FIELD', 'ZBM2 Field Tools: spot sats rptrs'),
     ('REMOTE', 'Tailscale  Raspberry Pi Connect'),
-    ('MORE', 'KLog  Gpredict  xnec2c'),
+    ('LOGGING', 'QLog  KLog  Gpredict  xnec2c'),
 ]
 
 

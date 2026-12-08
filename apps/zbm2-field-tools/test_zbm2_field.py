@@ -69,6 +69,7 @@ class FakeRigctld:
     def __init__(self):
         self.srv = socket.socket(); self.srv.bind(("127.0.0.1", 0)); self.srv.listen(1)
         self.port, self.cmds = self.srv.getsockname()[1], []
+        self.freq, self.mode = 14062000, "CW"
         threading.Thread(target=self.run, daemon=True).start()
 
     def run(self):
@@ -81,8 +82,14 @@ class FakeRigctld:
             buf += d
             while b"\n" in buf:
                 line, buf = buf.split(b"\n", 1)
-                self.cmds.append(line.decode().lstrip("+"))
-                c.sendall(b"RPRT 0\n")
+                cmd = line.decode().lstrip("+")
+                self.cmds.append(cmd)
+                if cmd == "f":
+                    c.sendall(b"get_freq:\nFrequency: %d\nRPRT 0\n" % self.freq)
+                elif cmd == "m":
+                    c.sendall(b"get_mode:\nMode: %s\nPassband: 500\nRPRT 0\n" % self.mode.encode())
+                else:
+                    c.sendall(b"RPRT 0\n")
 
 
 def _rig(fake):
@@ -145,3 +152,37 @@ def test_merged_sources_radius(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "W6NWG" in out and "PAPA 06" in out and "KF6ZZZ" not in out      # Santiago is 114 km out
     assert "GPS" in out
+
+
+def test_pota_mode():
+    assert zf.pota_mode(14074000, "PKTUSB") == "FT8"
+    assert zf.pota_mode(7047500, "PKTUSB") == "FT4"
+    assert zf.pota_mode(14062000, "CW") == "CW"
+    assert zf.pota_mode(14250000, "USB") == "SSB"
+    assert zf.pota_mode(146520000, "FM") == "FM"
+
+
+def test_rig_state_reads_radio():
+    fake = FakeRigctld(); fake.freq, fake.mode = 7074000, "PKTUSB"
+    hz, mode = zf.rig_state(_rig(fake))
+    assert hz == 7074000 and zf.pota_mode(hz, mode) == "FT8"
+
+
+def test_nearest_park():
+    parks = zf.parse_parks("reference,name,active,latitude,longitude\n"
+                           "US-0001,Far Park,1,40.0,-100.0\nUS-5678,Mission Trails,1,32.83,-117.05\n"
+                           "US-9999,Closed Park,0,32.77,-117.04\n")
+    near = zf.nearest_parks(32.7708, -117.0417, parks)
+    assert near[0][1][0] == "US-5678" and all(p[1][0] != "US-9999" for p in near)
+
+
+def test_spot_posts_from_radio(monkeypatch, tmp_path):
+    monkeypatch.setattr(zf, "CACHE_DIR", str(tmp_path))
+    fake = FakeRigctld()
+    sent = []
+    monkeypatch.setattr(zf, "post_pota_spot", lambda *a, **k: sent.append(a) or 200)
+    conf = zf.load_conf(); conf.set("station", "callsign", "KO6EJV"); conf.set("rig", "port", str(fake.port))
+    class A: park="us-5678"; new=False; freq=None; mode=None; comment=None; auto=False; dry_run=False
+    zf.cmd_spot(conf, A())
+    assert sent == [("KO6EJV", "US-5678", 14062.0, "CW", "via hConsole")]
+    assert zf.last_park() == "US-5678"                     # next spot reuses the park

@@ -63,8 +63,9 @@ Tick what you want with **Space**, press **Enter**, and let it run. Then log out
 | **Programming** | CHIRP | HTs and mobiles |
 | **Mesh** | Meshtastic (meshtasticd), MeshCore (meshcore-cli + pyMC), Reticulum + NomadNet | Runs on the AIO's LoRa radio |
 | **SDR** | rtl-sdr, Gqrx, rtl_433, dump1090, SDR++ | AIO board or any RTL-SDR |
-| **More** | KLog, Gpredict, xnec2c | Logging, satellites, antenna modeling |
-| **Field** | ZBM2 Field Tools | Sat passes + Doppler, nearest repeaters + one-tap tune. See below |
+| **Logging** | QLog, KLog | POTA / SOTA / WWFF reference fields |
+| **More** | Gpredict, xnec2c | Logging, satellites, antenna modeling |
+| **Field** | ZBM2 Field Tools | POTA self-spot, sat passes + Doppler, repeaters near you + one-tap tune. See below |
 | **Remote** | Tailscale, Raspberry Pi Connect | Tailscale: `sudo tailscale up --ssh`. Pi Connect: `rpi-connect signin`, then use the uConsole's screen from any browser |
 
 ## Using it
@@ -99,8 +100,12 @@ field-repeaters                 # repeaters around you (GPS) with bearing and di
 field-repeaters --band 2m --fm  # just 2m analog
 field-repeaters --radius 200    # look further out
 field-repeaters tune W6NWG      # tune one: freq, shift, offset, CTCSS or DCS/DPL
+field-spot                      # POTA self-spot: freq + mode from the radio, park from GPS
+field-spot --auto               # stay running, re-spot every time you QSY
 field-where                     # your position and grid
 ```
+
+**Get spotted faster.** `field-spot` reads your frequency and mode straight off the radio, picks the park you're standing in from GPS, and posts to pota.app in one command (it remembers the park for the rest of the activation). Run it with `--auto` and it re-spots by itself every time you change band or mode, waiting until you've settled on the new frequency. On CW, POTA's RBN gateway keeps your spot fresh once you've been spotted: call `CQ POTA` with clean spacing.
 
 Set your callsign and grid in `~/.config/hconsole/station.ini`. The radio is controlled through Hamlib `rigctld`: start it yourself, or put your rig model and port in the `[rig]` section and the tools start it for you. Repeaters come from the free [HearHam](https://hearham.com/repeaters) directory (US, Canada and beyond) plus the SoCal PAPA system, filtered to the area around your GPS position. Add your own list with `[repeaters] csv` (a CHIRP or RepeaterBook export). The directory is cached, so it keeps working offline in the field.
 

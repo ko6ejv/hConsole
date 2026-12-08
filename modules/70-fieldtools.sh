@@ -1,6 +1,6 @@
 # name: ZBM2 Field Tools
 # group: Field
-# desc: Sat passes + Doppler tracking, nearest repeaters + one-tap tune (GPS aware)
+# desc: POTA self-spot, sat passes + Doppler, repeaters near you + one-tap tune (GPS aware)
 # default: ON
 m_install() {
   apt_install python3-venv libhamlib-utils
@@ -9,7 +9,7 @@ m_install() {
   run "$venv/bin/pip" install -q --upgrade pip skyfield
   run mkdir -p "$HOME/.local/bin" "$HOME/.config/hconsole"
   if [ "$HCONSOLE_DRY" != 1 ]; then
-    for c in sats repeaters where; do
+    for c in sats repeaters where spot; do
       printf '#!/bin/sh\nexec "%s/bin/python" "%s" %s "$@"\n' "$venv" "$app" "$c" >"$HOME/.local/bin/field-$c"
       chmod +x "$HOME/.local/bin/field-$c"
     done
@@ -42,5 +42,5 @@ INI
   fi
   desktop_entry field-sats "Field: Satellite passes" "sh -c 'field-sats; echo; read -p \"Enter to close\" x'" "" "HamRadio;" true
   desktop_entry field-repeaters "Field: Nearest repeaters" "sh -c 'field-repeaters; echo; read -p \"Enter to close\" x'" "" "HamRadio;" true
-  note "Try: field-sats   field-sats track SO-50 --cat   field-repeaters   field-repeaters tune 03"
+  note "Try: field-sats   field-repeaters   field-spot (POTA self-spot)   field-spot --auto"
 }
