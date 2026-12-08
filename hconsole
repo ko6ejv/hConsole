@@ -21,6 +21,7 @@ hConsole $VERSION - ham radio tools for the uConsole
   hconsole --dry-run ...   show what would happen, change nothing
   hconsole --update        update hConsole itself, then open the checklist
   hconsole --desktop       put desktop icons on for everything already installed
+  hconsole --fix-keyring   reset a forgotten keyring password (backs up the old one, no more prompts)
   hconsole --layout        sort icons into VHF/UHF | HF | DIGITAL | ISM MESH zones + taskbar favourites
 
 Log: $HCONSOLE_LOG
@@ -92,6 +93,21 @@ hconsole_launcher() {
   desktop_entry hconsole "hConsole" "$HCONSOLE_ROOT/hconsole" "$HCONSOLE_ROOT/docs/hconsole-icon.png" "HamRadio;System;" true
 }
 
+# The uConsole logs in automatically, so the login keyring never unlocks and apps keep asking for
+# a password nobody remembers. Move the old keyrings aside and make an empty, password-less one.
+fix_keyring() {
+  local d="$HOME/.local/share/keyrings" bak
+  bak="$d/old-$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$bak"
+  mv "$d"/*.keyring "$d"/default "$bak"/ 2>/dev/null || true
+  printf '[keyring]\ndisplay-name=login\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' >"$d/login.keyring"
+  chmod 600 "$d/login.keyring"
+  echo login >"$d/default"
+  ok "new login keyring with no password - old one saved in $bak"
+  note "Saved logins from the old keyring are gone; apps may ask you to sign in once more."
+  note "Reboot now: sudo reboot"
+}
+
 desktop_layout() {
   [ "$HCONSOLE_DRY" = 1 ] && { note "would arrange the desktop into four zones"; return 0; }
   say "Desktop zones"
@@ -109,6 +125,7 @@ main() {
       --list) mode=list ;;
       --desktop) mode=desktop ;;
       --layout) mode=layout ;;
+      --fix-keyring) mode=keyring ;;
       --dry-run) export HCONSOLE_DRY=1 ;;
       --update) git -C "$HCONSOLE_ROOT" pull --ff-only -q && exec "$0" ;;
       -h|--help) usage; exit 0 ;;
@@ -130,6 +147,7 @@ main() {
     exit 0
   fi
   if [ "$mode" = layout ]; then desktop_layout; exit 0; fi
+  if [ "$mode" = keyring ]; then fix_keyring; exit 0; fi
 
   local chosen=()
   case "$mode" in

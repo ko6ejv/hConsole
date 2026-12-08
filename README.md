@@ -82,6 +82,7 @@ hconsole --list              # every module and its id
 hconsole --dry-run --all     # show what would happen, change nothing
 hconsole --update            # update hConsole, then open the checklist
 hconsole --desktop           # put desktop icons on for everything already installed
+hconsole --fix-keyring       # forgot the keyring password? reset it, no more prompts
 hconsole --layout            # sort icons into the four zones + pin taskbar favourites
 ```
 
