@@ -206,7 +206,7 @@ def quadrant_wallpaper():
     midx, midy = W // 2, TOP + (H - TOP) // 2
     s.extra.append(skull(f'translate({midx - 76} {midy - 88}) scale(0.106)').replace('fill="#ff8c00"', 'fill="#3a2600"'))
     # zones stay (icons are still sorted into them) but are not drawn: clean wallpaper
-    s.text(W - 8 - 8 * 18, H - 17, 'hCONSOLE de KO6EJV', '#3a2600')
+    s.text(W - 8 - 8 * 18, H - 17, 'hCONSOLE by KO6EJV', '#3a2600')
     cairosvg.svg2png(bytestring=s.render().encode(), write_to=os.path.join(DOCS, 'wallpaper-base.png'),
                      output_width=1280, output_height=720)
     sys.path.insert(0, os.path.join(os.path.dirname(DOCS), 'lib'))
