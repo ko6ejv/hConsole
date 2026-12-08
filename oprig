@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# OpRig - pick-and-install ham radio tools for the ClockworkPi uConsole (and other Debian/Pi OS arm64 boxes).
+set -uo pipefail
+
+OPRIG_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export OPRIG_ROOT
+# shellcheck source=lib/common.sh
+. "$OPRIG_ROOT/lib/common.sh"
+
+VERSION="0.1.0"
+
+usage() {
+  cat <<EOF
+OpRig $VERSION - ham radio tools for the uConsole
+
+  oprig                 open the checklist
+  oprig --all           install everything
+  oprig --defaults      install the recommended set (no menu)
+  oprig --only a,b,c    install just these modules (ids from --list)
+  oprig --list          list modules
+  oprig --dry-run ...   show what would happen, change nothing
+  oprig --update        update OpRig itself, then open the checklist
+
+Log: $OPRIG_LOG
+EOF
+}
+
+# --- module metadata -------------------------------------------------------
+MODS=()                     # ids, in file order
+declare -A M_NAME M_GROUP M_DESC M_DEFAULT M_FILE
+
+load_modules() {
+  local f id
+  for f in "$OPRIG_ROOT"/modules/*.sh; do
+    id="$(basename "$f" .sh)"; id="${id#*-}"          # 10-wsjtx.sh -> wsjtx
+    MODS+=("$id")
+    M_FILE[$id]="$f"
+    M_NAME[$id]="$(sed -n 's/^# name: //p' "$f")"
+    M_GROUP[$id]="$(sed -n 's/^# group: //p' "$f")"
+    M_DESC[$id]="$(sed -n 's/^# desc: //p' "$f")"
+    M_DEFAULT[$id]="$(sed -n 's/^# default: //p' "$f")"
+  done
+}
+
+list_modules() {
+  local id
+  printf '%-14s %-4s %-12s %s\n' ID DEF GROUP DESCRIPTION
+  for id in "${MODS[@]}"; do
+    printf '%-14s %-4s %-12s %s\n' "$id" "${M_DEFAULT[$id]}" "${M_GROUP[$id]}" "${M_DESC[$id]}"
+  done
+}
+
+pick_menu() {
+  command -v whiptail >/dev/null 2>&1 || { sudo apt-get install -y -qq whiptail >/dev/null; }
+  local args=() id
+  for id in "${MODS[@]}"; do
+    args+=("$id" "${M_GROUP[$id]}: ${M_DESC[$id]}" "${M_DEFAULT[$id]}")
+  done
+  local h w
+  h=$(( $(tput lines 2>/dev/null || echo 24) - 2 )); w=$(( $(tput cols 2>/dev/null || echo 80) - 4 ))
+  [ "$h" -gt 40 ] && h=40; [ "$w" -gt 110 ] && w=110
+  whiptail --title "OpRig $VERSION" --separate-output \
+    --checklist "Space = select, Enter = install. Already-installed tools are updated." \
+    "$h" "$w" $((h - 8)) "${args[@]}" 3>&1 1>&2 2>&3
+}
+
+run_module() {
+  local id="$1" rc
+  say "${M_NAME[$id]}"
+  (
+    set -e; set +o pipefail
+    # shellcheck disable=SC1090
+    . "${M_FILE[$id]}"
+    m_install
+  )
+  rc=$?
+  if [ $rc -eq 0 ]; then RESULT_OK+=("${M_NAME[$id]}"); else RESULT_BAD+=("${M_NAME[$id]}"); warn "${M_NAME[$id]} had a problem - see $OPRIG_LOG"; fi
+}
+
+# --- main ------------------------------------------------------------------
+main() {
+  local mode=menu only="" id
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --all) mode=all ;;
+      --defaults) mode=defaults ;;
+      --only) mode=only; only="${2:-}"; shift ;;
+      --list) mode=list ;;
+      --dry-run) export OPRIG_DRY=1 ;;
+      --update) git -C "$OPRIG_ROOT" pull --ff-only -q && exec "$0" ;;
+      -h|--help) usage; exit 0 ;;
+      *) echo "unknown option: $1"; usage; exit 1 ;;
+    esac
+    shift
+  done
+  [ "$(id -u)" -eq 0 ] && { echo "Run as your normal user (OpRig uses sudo itself)."; exit 1; }
+
+  load_modules
+  [ "$mode" = list ] && { list_modules; exit 0; }
+
+  local chosen=()
+  case "$mode" in
+    all) chosen=("${MODS[@]}") ;;
+    defaults) for id in "${MODS[@]}"; do [ "${M_DEFAULT[$id]}" = ON ] && chosen+=("$id"); done ;;
+    only) IFS=',' read -r -a chosen <<<"$only" ;;
+    menu) mapfile -t chosen < <(pick_menu) || exit 0 ;;
+  esac
+  [ ${#chosen[@]} -eq 0 ] && { echo "Nothing selected."; exit 0; }
+  for id in "${chosen[@]}"; do
+    [ -n "${M_FILE[$id]:-}" ] || { echo "unknown module: $id (see oprig --list)"; exit 1; }
+  done
+
+  echo "=== OpRig $VERSION $(date)" >>"$OPRIG_LOG"
+  say "OpRig $VERSION on $(board_model) ($ARCH)"
+  if is_uconsole; then note "uConsole detected"; else note "Not a uConsole image - generic Debian/Pi OS install"; fi
+  if [ "$OPRIG_DRY" != 1 ]; then
+    sudo -v || exit 1
+    # keep sudo alive for long installs (module output goes to the log, so a prompt would be invisible)
+    ( while true; do sudo -n true 2>/dev/null; sleep 50; kill -0 "$$" 2>/dev/null || exit; done ) &
+    SUDO_KEEPALIVE=$!
+    trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null' EXIT
+  fi
+  mkdir -p "$OPRIG_OPT"
+
+  RESULT_OK=(); RESULT_BAD=()
+  for id in "${chosen[@]}"; do run_module "$id"; done
+
+  echo
+  say "Done"
+  if [ ${#RESULT_OK[@]} -gt 0 ]; then ok "installed: ${RESULT_OK[*]}"; fi
+  if [ ${#RESULT_BAD[@]} -gt 0 ]; then warn "check the log for: ${RESULT_BAD[*]}  ($OPRIG_LOG)"; fi
+  note "Log out and back in once so serial-port and audio permissions take effect."
+}
+
+main "$@"
