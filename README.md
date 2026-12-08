@@ -54,7 +54,7 @@ Tick what you want with **Space**, press **Enter**, and let it run. Every app ge
 | Group | Tools | Notes |
 |---|---|---|
 | **System** | SD-card expand, WiFi power-save off, permissions, gpsd + chrony | GPS sets the clock for FT8 and your grid square |
-| **Rig control** | Hamlib (rigctl / rigctld), flrig | CAT for almost every radio |
+| **Rig control** | Hamlib (rigctl / rigctld) **latest release, built from source**, flrig | CAT for almost every radio, including brand-new ones like the FTX-1 |
 | **Digital** | WSJT-X, JS8Call, FreeDV, fldigi + flmsg + flamp, QSSTV, GridTracker | flmsg / flamp are the NBEMS emcomm forms |
 | **CW** | [ZBM2 CW Tool](https://github.com/ko6ejv/zbm2-cw-tool) | Neural CW decoder, auto-reply, CAT |
 | **APRS** | Direwolf, YAAC, Xastir | Starter `~/direwolf.conf` included |
@@ -79,6 +79,7 @@ hconsole --list              # every module and its id
 hconsole --dry-run --all     # show what would happen, change nothing
 hconsole --update            # update hConsole, then open the checklist
 hconsole --desktop           # put desktop icons on for everything already installed
+hconsole --layout            # sort icons into the four zones + pin taskbar favourites
 ```
 
 Everything is logged to `~/.hconsole.log`. If a tool isn't packaged for your OS yet, hConsole says so and carries on with the rest.
@@ -107,6 +108,14 @@ field-where                     # your position and grid
 ```
 
 **Get spotted faster.** `field-spot` reads your frequency and mode straight off the radio, picks the park you're standing in from GPS, and posts to pota.app in one command (it remembers the park for the rest of the activation). Run it with `--auto` and it re-spots by itself every time you change band or mode, waiting until you've settled on the new frequency. On CW, POTA's RBN gateway keeps your spot fresh once you've been spotted: call `CQ POTA` with clean spacing.
+
+### Desktop zones
+
+![zones](docs/wallpaper-quadrants.png)
+
+Every install ends by sorting the desktop into four zones on a ZBM2 wallpaper: **VHF / UHF** top left, **HF** bottom left, **DIGITAL** top right, **ISM MESH** bottom right. Five favourites are pinned to the top taskbar: hConsole, WSJT-X, ZBM2 CW Tool, POTA spot and Nearest repeaters. Move things between zones or change the favourites in `~/.config/hconsole/layout.ini`, then run `hconsole --layout`.
+
+### Field Tools setup
 
 Set your callsign and grid in `~/.config/hconsole/station.ini`. The radio is controlled through Hamlib `rigctld`: start it yourself, or put your rig model and port in the `[rig]` section and the tools start it for you. Repeaters come from the free [HearHam](https://hearham.com/repeaters) directory (US, Canada and beyond) plus the SoCal PAPA system, filtered to the area around your GPS position. Add your own list with `[repeaters] csv` (a CHIRP or RepeaterBook export). The directory is cached, so it keeps working offline in the field.
 

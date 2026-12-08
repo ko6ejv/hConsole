@@ -194,6 +194,35 @@ def social():
     print('wrote social-preview.png')
 
 
+def quadrant_wallpaper():
+    """1280x720 desktop for the uConsole: four labelled zones that the icons are sorted into."""
+    try:
+        import cairosvg
+    except ImportError:
+        print('skip wallpaper-quadrants.png (pip install cairosvg)')
+        return
+    W, H, TOP = 640, 360, 18          # half-scale grid, rendered x2 -> 1280x720; TOP = panel height
+    s = Svg(W, H, 'hConsole quadrants')
+    midx, midy = W // 2, TOP + (H - TOP) // 2
+    s.extra.append(skull(f'translate({midx - 62} {midy - 44}) scale(0.075)').replace('fill="#ff8c00"', 'fill="#3a2600"'))
+    for x in range(0, W, 2):
+        s.rect(x, midy, 1, 1, DIM)
+    for y in range(TOP, H, 2):
+        s.rect(midx, y, 1, 1, DIM)
+    def right(t):
+        return W - 8 - (len(t) * 8 + 8)
+    labels = [(8, TOP + 4, 'VHF / UHF'), (8, midy + 5, 'HF'),
+              (right('DIGITAL'), TOP + 4, 'DIGITAL'), (right('ISM MESH'), midy + 5, 'ISM MESH')]
+    for x, y, t in labels:
+        w = len(t) * 8 + 8
+        s.rect(x, y, w, 16, ORANGE)
+        s.text(x + 4, y, t, BLACK)
+    s.text(midx - 8 * 9, H - 17, 'hCONSOLE de KO6EJV', '#3a2600')
+    cairosvg.svg2png(bytestring=s.render().encode(), write_to=os.path.join(DOCS, 'wallpaper-quadrants.png'),
+                     output_width=1280, output_height=720)
+    print('wrote wallpaper-quadrants.png')
+
+
 if __name__ == '__main__':
     os.makedirs(os.path.join(DOCS, 'badges'), exist_ok=True)
     banner()
@@ -206,3 +235,4 @@ if __name__ == '__main__':
     badge('mesh', 'MESH', 'MESHTASTIC + MESHCORE')
     badge('free', 'PRICE', 'FREE FOREVER')
     social()
+    quadrant_wallpaper()

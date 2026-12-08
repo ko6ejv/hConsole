@@ -21,6 +21,7 @@ hConsole $VERSION - ham radio tools for the uConsole
   hconsole --dry-run ...   show what would happen, change nothing
   hconsole --update        update hConsole itself, then open the checklist
   hconsole --desktop       put desktop icons on for everything already installed
+  hconsole --layout        sort icons into VHF/UHF | HF | DIGITAL | ISM MESH zones + taskbar favourites
 
 Log: $HCONSOLE_LOG
 EOF
@@ -88,6 +89,12 @@ hconsole_launcher() {
   desktop_entry hconsole "hConsole" "$HCONSOLE_ROOT/hconsole" "$HCONSOLE_ROOT/docs/hconsole-icon.png" "HamRadio;System;" true
 }
 
+desktop_layout() {
+  [ "$HCONSOLE_DRY" = 1 ] && { note "would arrange the desktop into four zones"; return 0; }
+  say "Desktop zones"
+  python3 "$HCONSOLE_ROOT/lib/layout.py" || warn "desktop layout skipped"
+}
+
 # --- main ------------------------------------------------------------------
 main() {
   local mode=menu only="" id
@@ -98,6 +105,7 @@ main() {
       --only) mode=only; only="${2:-}"; shift ;;
       --list) mode=list ;;
       --desktop) mode=desktop ;;
+      --layout) mode=layout ;;
       --dry-run) export HCONSOLE_DRY=1 ;;
       --update) git -C "$HCONSOLE_ROOT" pull --ff-only -q && exec "$0" ;;
       -h|--help) usage; exit 0 ;;
@@ -115,8 +123,10 @@ main() {
     desktop_icons "hconsole-*.desktop"
     hconsole_launcher
     ok "desktop icons placed in $(desktop_dir)"
+    desktop_layout
     exit 0
   fi
+  if [ "$mode" = layout ]; then desktop_layout; exit 0; fi
 
   local chosen=()
   case "$mode" in
@@ -150,6 +160,7 @@ main() {
   echo
   say "Done"
   if [ ${#RESULT_OK[@]} -gt 0 ]; then ok "installed: ${RESULT_OK[*]}"; fi
+  desktop_layout
   if [ ${#RESULT_BAD[@]} -gt 0 ]; then warn "check the log for: ${RESULT_BAD[*]}  ($HCONSOLE_LOG)"; fi
   note "Log out and back in once so serial-port and audio permissions take effect."
 }

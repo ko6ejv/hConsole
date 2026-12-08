@@ -13,6 +13,7 @@ m_install() {
     APT_UPDATED=0
   fi
   apt_install meshtasticd
+  desktop_entry meshtastic "Meshtastic (web)" "xdg-open http://localhost:9443" "$HCONSOLE_ROOT/docs/hconsole-icon.png" "HamRadio;Network;" false
   note "MeshCore and Meshtastic cannot use the AIO radio at the same time."
   note "Set the LoRa module in /etc/meshtasticd/config.yaml (see /etc/meshtasticd/available.d), then: sudo systemctl enable --now meshtasticd"
 }
