@@ -124,7 +124,7 @@ GROUPS = [
     ('MESH', 'Meshtastic  MeshCore  Reticulum'),
     ('SDR / AIO', 'SDR++  Gqrx  rtl_433  dump1090  GPS'),
     ('RIG', 'Hamlib  flrig  CHIRP  GridTracker'),
-    ('MORE', 'KLog  Gpredict  xnec2c'),
+    ('MORE', 'KLog  Gpredict  xnec2c  Tailscale'),
 ]
 
 

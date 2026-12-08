@@ -62,6 +62,7 @@ Tick what you want with **Space**, press **Enter**, and let it run. Then log out
 | **Mesh** | Meshtastic (meshtasticd), MeshCore (meshcore-cli + pyMC), Reticulum + NomadNet | Runs on the AIO's LoRa radio |
 | **SDR** | rtl-sdr, Gqrx, rtl_433, dump1090, SDR++ | AIO board or any RTL-SDR |
 | **More** | KLog, Gpredict, xnec2c | Logging, satellites, antenna modeling |
+| **Remote** | Tailscale | SSH and web tools from anywhere; run `sudo tailscale up --ssh` once |
 
 ## Using it
 
