@@ -9,3 +9,5 @@ jobs:
       - run: shellcheck -S warning -s bash -e SC2148,SC2034 modules/*.sh
       - run: ./hconsole --list
       - run: ./hconsole --dry-run --defaults
+      - run: pip install skyfield pytest
+      - run: python3 -m pytest -q apps/zbm2-field-tools

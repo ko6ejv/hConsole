@@ -19,6 +19,7 @@
   <a href="#whats-inside">What's inside</a> &nbsp;·&nbsp;
   <a href="#using-it">Using it</a> &nbsp;·&nbsp;
   <a href="#mesh-on-the-aio-board">Mesh</a> &nbsp;·&nbsp;
+  <a href="#zbm2-field-tools">Field Tools</a> &nbsp;·&nbsp;
   <a href="#notes">Notes</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
   <a href="#add-a-tool">Add a tool</a>
@@ -63,6 +64,7 @@ Tick what you want with **Space**, press **Enter**, and let it run. Then log out
 | **Mesh** | Meshtastic (meshtasticd), MeshCore (meshcore-cli + pyMC), Reticulum + NomadNet | Runs on the AIO's LoRa radio |
 | **SDR** | rtl-sdr, Gqrx, rtl_433, dump1090, SDR++ | AIO board or any RTL-SDR |
 | **More** | KLog, Gpredict, xnec2c | Logging, satellites, antenna modeling |
+| **Field** | ZBM2 Field Tools | Sat passes + Doppler, nearest repeaters + one-tap tune. See below |
 | **Remote** | Tailscale, Raspberry Pi Connect | Tailscale: `sudo tailscale up --ssh`. Pi Connect: `rpi-connect signin`, then use the uConsole's screen from any browser |
 
 ## Using it
@@ -85,6 +87,21 @@ Everything is logged to `~/.hconsole.log`. If a tool isn't packaged for your OS 
 - **MeshCore:** installs `meshcore-cli` for companion radios (T-Deck, Heltec, RAK over USB or BLE) and **pyMC**, a Linux-native MeshCore stack for the AIO's SX1262. On the **AIO v2**, add `use_dio3_tcxo: true` and `use_dio2_rf: true` to the sx1262 section of its config.
 - Both want the same radio. Install both if you like, but **run one at a time**.
 
+## ZBM2 Field Tools
+
+Made to pair with the **ZBM2 Field Antenna System**. Ported from [hamkit.ai](https://hamkit.ai) and VERA (Voice Enabled Radio Assistant). Uses the AIO's GPS when it has a fix, otherwise your grid square.
+
+```
+field-sats                      # next satellite passes from where you're standing
+field-sats track SO-50 --cat    # live az/el + Doppler, pushes RX/TX to the radio
+field-sats info AO-91           # live transmitters from SatNOGS - flags dead birds
+field-repeaters                 # nearest repeaters with bearing and distance
+field-repeaters tune 03         # tune one: freq, shift, offset, CTCSS or DCS/DPL
+field-where                     # your position and grid
+```
+
+Set your callsign and grid in `~/.config/hconsole/station.ini`. The radio is controlled through Hamlib `rigctld`: start it yourself, or put your rig model and port in the `[rig]` section and the tools start it for you. Repeaters default to the SoCal PAPA list; set `[repeaters] csv` to a CHIRP or RepeaterBook export to use them anywhere.
+
 ## Notes
 
 - **VARA** is closed-source Windows software and doesn't run on 64-bit ARM. Use ARDOP on HF, packet on VHF, or an open VARA-FM-compatible modem.
@@ -95,10 +112,10 @@ Everything is logged to `~/.hconsole.log`. If a tool isn't packaged for your OS 
 
 Coming from [hamkit.ai](https://hamkit.ai), adapted for the uConsole:
 
-- [ ] **Sat tracker:** pass predictions, live SatNOGS transmitters, dead-bird flags, CAT Doppler. Portable sat station: uConsole + HT/IC-705 + handheld Yagi.
-- [ ] **Nearest repeaters:** repeater directory with bearing and distance from the AIO GPS, one-tap tune (incl. DCS/DPL).
+- [x] **Sat tracker:** *(ZBM2 Field Tools)* pass predictions, live SatNOGS transmitters, dead-bird flags, CAT Doppler. Portable sat station: uConsole + HT/IC-705 + handheld Yagi.
+- [x] **Nearest repeaters:** *(ZBM2 Field Tools)* repeater directory with bearing and distance from the AIO GPS, one-tap tune (incl. DCS/DPL).
 - [ ] **Remote ops:** browser PTT page, so you can leave the uConsole and radio in the field and operate from your phone over Tailscale.
-- [ ] **Vera:** AI radio assistant ("tune CLARA", "next ISS pass"). Bring your own API key.
+- [ ] **VERA (Voice Enabled Radio Assistant):** talk to your radio ("tune CLARA", "next ISS pass"). Bring your own API key.
 - [ ] **FTX-1 control head:** keyboard-driven front panel for the Yaesu FTX-1.
 - [ ] **Anytone 578 controller:** zone and channel by name over the mic-port COM mode.
 

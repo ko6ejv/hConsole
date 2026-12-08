@@ -1,0 +1,43 @@
+# name: ZBM2 Field Tools
+# group: Field
+# desc: Sat passes + Doppler tracking, nearest repeaters + one-tap tune (GPS aware)
+# default: ON
+m_install() {
+  apt_install python3-venv libhamlib-utils
+  local venv="$HCONSOLE_OPT/zbm2-field-tools" app="$HCONSOLE_ROOT/apps/zbm2-field-tools/zbm2_field.py" c
+  run python3 -m venv "$venv"
+  run "$venv/bin/pip" install -q --upgrade pip skyfield
+  run mkdir -p "$HOME/.local/bin" "$HOME/.config/hconsole"
+  if [ "$HCONSOLE_DRY" != 1 ]; then
+    for c in sats repeaters where; do
+      printf '#!/bin/sh\nexec "%s/bin/python" "%s" %s "$@"\n' "$venv" "$app" "$c" >"$HOME/.local/bin/field-$c"
+      chmod +x "$HOME/.local/bin/field-$c"
+    done
+    if [ ! -f "$HOME/.config/hconsole/station.ini" ]; then
+      cat >"$HOME/.config/hconsole/station.ini" <<'INI'
+# ZBM2 Field Tools settings. GPS (gpsd) is used when it has a fix; grid is the fallback.
+[station]
+callsign = N0CALL
+grid =
+elev_m = 0
+
+# Radio control through Hamlib rigctld. Leave model blank if you start rigctld yourself.
+# Find your model number with: rigctl -l
+[rig]
+host = 127.0.0.1
+port = 4532
+model =
+device = /dev/ttyUSB0
+baud =
+
+# Repeaters: SoCal PAPA list by default. Point csv at a CHIRP/RepeaterBook export for anywhere else.
+[repeaters]
+csv =
+INI
+      warn "set your callsign and grid in ~/.config/hconsole/station.ini"
+    fi
+  fi
+  desktop_entry field-sats "Field: Satellite passes" "sh -c 'field-sats; echo; read -p \"Enter to close\" x'" "" "HamRadio;" true
+  desktop_entry field-repeaters "Field: Nearest repeaters" "sh -c 'field-repeaters; echo; read -p \"Enter to close\" x'" "" "HamRadio;" true
+  note "Try: field-sats   field-sats track SO-50 --cat   field-repeaters   field-repeaters tune 03"
+}
