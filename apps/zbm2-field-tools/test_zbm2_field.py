@@ -116,3 +116,32 @@ def test_passes_offline(tmp_path, monkeypatch):
     t0 = ts.utc(2024, 1, 1, 12); t1 = ts.utc(2024, 1, 2, 12)
     _, events = sat.find_events(me, t0, t1, altitude_degrees=10)
     assert list(events).count(1) >= 2                          # ISS passes La Mesa several times a day
+
+
+HEARHAM = """[
+ {"id":1,"callsign":"W6NWG","latitude":"32.83","longitude":"-117.13","city":"San Diego, CA","group":"","mode":"FM",
+  "encode":"107.2","decode":"107.2","frequency":"146640000","offset":"-600000","operational":"1"},
+ {"id":2,"callsign":"KF6ZZZ","latitude":"33.71","longitude":"-117.53","city":"Santiago Peak, CA","group":"","mode":"FM",
+  "encode":"D023","decode":"","frequency":"447100000","offset":"-5000000","operational":"1"},
+ {"id":3,"callsign":"DEAD","latitude":"32.8","longitude":"-117.1","city":"Gone","mode":"FM","encode":"0.00",
+  "frequency":"147000000","offset":"600000","operational":"0"}
+]"""
+
+
+def test_parse_hearham():
+    reps = zf.parse_hearham(HEARHAM)
+    assert [r["name"] for r in reps] == ["W6NWG", "KF6ZZZ"]              # non-operational dropped
+    assert reps[0]["offset"] == "-" and reps[0]["offset_hz"] == 600000 and reps[0]["tone"] == "107.2"
+    assert zf.parse_tone(reps[1]["tone"]) == ("dcs", 23)
+
+
+def test_merged_sources_radius(monkeypatch, capsys):
+    monkeypatch.setattr(zf, "cached", lambda name, url, h: HEARHAM if name == "hearham.json"
+                        else "Status,Name,Site,Freq,Encode\nOn,PAPA 06,Otay,447.020-,107.2\n")
+    monkeypatch.setattr(zf, "gps_fix", lambda timeout=4.0: (32.7708, -117.0417, 120.0))
+    conf = zf.load_conf()
+    class A: query=None; limit=20; radius=50.0; band=None; fm=False
+    zf.cmd_repeaters(conf, A())
+    out = capsys.readouterr().out
+    assert "W6NWG" in out and "PAPA 06" in out and "KF6ZZZ" not in out      # Santiago is 114 km out
+    assert "GPS" in out

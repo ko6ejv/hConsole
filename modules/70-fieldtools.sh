@@ -30,8 +30,11 @@ model =
 device = /dev/ttyUSB0
 baud =
 
-# Repeaters: SoCal PAPA list by default. Point csv at a CHIRP/RepeaterBook export for anywhere else.
+# Repeaters near your GPS position. Sources: hearham (free, US/Canada and more), papa (SoCal PAPA system).
+# csv = a CHIRP or RepeaterBook export of your own, merged in.
 [repeaters]
+sources = hearham,papa
+radius_km = 80
 csv =
 INI
       warn "set your callsign and grid in ~/.config/hconsole/station.ini"

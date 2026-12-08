@@ -5,7 +5,7 @@ Ported from hamkit.ai / VERA (Voice Enabled Radio Assistant).
   field-sats                next satellite passes from where you are
   field-sats track SO-50     live az/el + Doppler; add --cat to push RX/TX freqs to the radio
   field-sats info AO-91      live transmitters from SatNOGS (flags dead birds)
-  field-repeaters            nearest repeaters with bearing and distance
+  field-repeaters         repeaters near you (GPS) with bearing and distance, from HearHam + PAPA + your CSV
   field-repeaters tune 03    tune a repeater by name/number/freq (freq, offset, CTCSS or DCS/DPL)
   field-where                your position (GPS, or your grid square as a fallback)
 
@@ -29,7 +29,7 @@ def load_conf():
     c = configparser.ConfigParser()
     c.read_dict({"station": {"callsign": "N0CALL", "grid": "", "elev_m": "0"},
                  "rig": {"host": "127.0.0.1", "port": "4532", "model": "", "device": "", "baud": ""},
-                 "repeaters": {"source": "papa", "csv": ""}})
+                 "repeaters": {"sources": "hearham,papa", "csv": "", "radius_km": "80"}})
     c.read(CONF_FILE)
     return c
 
@@ -463,12 +463,49 @@ def parse_chirp_csv(text):
     return out
 
 
+HEARHAM_URL = "https://hearham.com/api/repeaters/v1"
+
+
+def parse_hearham(text):
+    """HearHam.live open repeater list (free for apps): frequency/offset in Hz, encode = CTCSS or DCS."""
+    out = []
+    for r in json.loads(text):
+        try:
+            if str(r.get("operational", 1)) == "0":
+                continue
+            mhz = float(r["frequency"]) / 1e6
+            off = int(float(r.get("offset") or 0))
+            loc = (float(r["latitude"]), float(r["longitude"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        tone = str(r.get("encode") or "").strip()
+        if tone in ("0", "0.0", "0.00"):
+            tone = ""
+        out.append({"name": r.get("callsign") or f"{mhz:.3f}", "site": (r.get("city") or "")[:40],
+                    "mhz": mhz, "offset": "+" if off > 0 else ("-" if off < 0 else "simplex"),
+                    "offset_hz": abs(off) or None, "tone": tone, "status": "",
+                    "mode": (r.get("mode") or "FM").upper(), "group": r.get("group") or "", "loc": loc})
+    return out
+
+
 def load_repeaters(conf):
-    src = conf.get("repeaters", "csv")
-    if src:
-        with open(os.path.expanduser(src)) as f:
-            return parse_chirp_csv(f.read())
-    return parse_papa(cached("papa.csv", PAPA_CSV, 24))
+    """All configured sources merged: HearHam (worldwide), SoCal PAPA, plus your own CSV."""
+    srcs = [x.strip() for x in conf.get("repeaters", "sources").split(",") if x.strip()]
+    reps = []
+    if "hearham" in srcs:
+        reps += parse_hearham(cached("hearham.json", HEARHAM_URL, 24 * 7))
+    if "papa" in srcs:
+        reps += parse_papa(cached("papa.csv", PAPA_CSV, 24))
+    for path in [conf.get("repeaters", "csv")] if conf.get("repeaters", "csv") else []:
+        with open(os.path.expanduser(path)) as f:
+            reps += parse_chirp_csv(f.read())
+    # same freq + callsign/name from two sources -> keep the first
+    seen, uniq = set(), []
+    for r in reps:
+        k = (round(r["mhz"], 3), r["name"].upper())
+        if k not in seen:
+            seen.add(k); uniq.append(r)
+    return uniq
 
 
 def cmd_repeaters(conf, args):
@@ -479,13 +516,26 @@ def cmd_repeaters(conf, args):
     if args.query:
         q = args.query.lower()
         reps = [r for r in reps if q in r["name"].lower() or q in r["site"].lower() or q in f"{r['mhz']:.3f}"]
+    radius = args.radius if args.radius is not None else conf.getfloat("repeaters", "radius_km")
+    if not args.query:
+        reps = [r for r in reps if r["km"] is not None and r["km"] <= radius]
+    if args.band:
+        lo, hi = {"2m": (144, 148), "70cm": (420, 450), "1.25m": (222, 225), "6m": (50, 54), "10m": (28, 30)}[args.band]
+        reps = [r for r in reps if lo <= r["mhz"] <= hi]
+    if args.fm:
+        reps = [r for r in reps if r.get("mode", "FM").startswith("FM")]
     reps.sort(key=lambda r: r["km"] if r["km"] is not None else 1e9)
-    print(f"{AMBER}{'NAME':<10} {'SITE':<16} {'FREQ':>9} {'OFF':<3} {'TONE':<8} {'BRG':>9} {'KM':>6}{OFF}")
+    print(f"{AMBER}{'NAME':<10} {'SITE':<16} {'FREQ':>9} {'OFF':<3} {'TONE':<8} {'MODE':<5} {'BRG':>9} {'KM':>6}{OFF}")
     for r in reps[: args.limit]:
         brg = f"{r['brg']:5.0f}° {compass(r['brg']):<3}" if r["brg"] is not None else ""
         km = f"{r['km']:6.0f}" if r["km"] is not None else ""
-        print(f"{r['name']:<10} {r['site'][:16]:<16} {r['mhz']:9.3f} {r['offset'][:3]:<3} {r['tone']:<8} {brg:>9} {km}")
-    print(f"{DIM}tune one: field-repeaters tune <name|number|freq>{OFF}")
+        print(f"{r['name'][:10]:<10} {r['site'][:16]:<16} {r['mhz']:9.3f} {r['offset'][:3]:<3} {r['tone'][:8]:<8} "
+              f"{r.get('mode', 'FM')[:5]:<5} {brg:>9} {km}")
+    if not reps:
+        print(f"No repeaters within {radius:.0f} km. Widen it: field-repeaters --radius 200")
+    else:
+        print(f"{DIM}{min(len(reps), args.limit)} of {len(reps)} within {radius:.0f} km. "
+              f"tune one: field-repeaters tune <call|number|freq>{OFF}")
 
 
 def tune_repeater(rig, r):
@@ -520,7 +570,13 @@ def cmd_tune(conf, args):
     hits = hits or [r for r in reps if q in r["name"].lower() or q in r["site"].lower() or q in f"{r['mhz']:.3f}"]
     if not hits:
         sys.exit(f"No repeater matches '{args.query}'.")
-    if len(hits) > 1 and not args.first:
+    if hits and len(hits) > 1:
+        try:
+            lat, lon, _ = where(conf, quiet=True)
+            hits.sort(key=lambda r: bearing_km(lat, lon, *r["loc"])[1] if r["loc"] else 1e9)
+        except SystemExit:
+            pass
+    if len(hits) > 1 and not args.first and len({(round(h["mhz"], 3), h["name"]) for h in hits}) > 1:
         for r in hits[:10]:
             print(f"  {r['name']:<10} {r['site']:<16} {r['mhz']:.3f}{r['offset'][:1]} {r['tone']}")
         sys.exit("More than one match - be more specific (or add --first).")
@@ -556,6 +612,9 @@ def main(argv=None):
     r = sub.add_parser("repeaters", help="nearest repeaters, or: repeaters tune <name|number|freq>")
     r.add_argument("words", nargs="*", help="search text, or 'tune <name|number|freq>'")
     r.add_argument("--limit", type=int, default=20)
+    r.add_argument("--radius", type=float, help="km around you (default from station.ini, 80)")
+    r.add_argument("--band", choices=["10m", "6m", "2m", "1.25m", "70cm"])
+    r.add_argument("--fm", action="store_true", help="analog FM only")
     r.add_argument("--first", action="store_true", help="tune the first match")
     sub.add_parser("where", help="where am I")
     a = p.parse_args(argv)

@@ -95,12 +95,14 @@ Made to pair with the **ZBM2 Field Antenna System**. Ported from [hamkit.ai](htt
 field-sats                      # next satellite passes from where you're standing
 field-sats track SO-50 --cat    # live az/el + Doppler, pushes RX/TX to the radio
 field-sats info AO-91           # live transmitters from SatNOGS - flags dead birds
-field-repeaters                 # nearest repeaters with bearing and distance
-field-repeaters tune 03         # tune one: freq, shift, offset, CTCSS or DCS/DPL
+field-repeaters                 # repeaters around you (GPS) with bearing and distance
+field-repeaters --band 2m --fm  # just 2m analog
+field-repeaters --radius 200    # look further out
+field-repeaters tune W6NWG      # tune one: freq, shift, offset, CTCSS or DCS/DPL
 field-where                     # your position and grid
 ```
 
-Set your callsign and grid in `~/.config/hconsole/station.ini`. The radio is controlled through Hamlib `rigctld`: start it yourself, or put your rig model and port in the `[rig]` section and the tools start it for you. Repeaters default to the SoCal PAPA list; set `[repeaters] csv` to a CHIRP or RepeaterBook export to use them anywhere.
+Set your callsign and grid in `~/.config/hconsole/station.ini`. The radio is controlled through Hamlib `rigctld`: start it yourself, or put your rig model and port in the `[rig]` section and the tools start it for you. Repeaters come from the free [HearHam](https://hearham.com/repeaters) directory (US, Canada and beyond) plus the SoCal PAPA system, filtered to the area around your GPS position. Add your own list with `[repeaters] csv` (a CHIRP or RepeaterBook export). The directory is cached, so it keeps working offline in the field.
 
 ## Notes
 
