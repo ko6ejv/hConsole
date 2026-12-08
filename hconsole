@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hConsole - pick-and-install ham radio tools for the ClockworkPi uConsole (and other Debian/Pi OS arm64 boxes).
+# hConsole - the uConsole for hams: pick-and-install ham radio tools for the ClockworkPi uConsole (and other Debian/Pi OS arm64 boxes).
 set -uo pipefail
 
 HCONSOLE_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"

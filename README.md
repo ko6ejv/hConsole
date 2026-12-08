@@ -1,6 +1,6 @@
 # hConsole
 
-**One-line ham radio setup for the ClockworkPi uConsole.** Free and open source (MIT).
+**The uConsole for hams.** One line turns a ClockworkPi uConsole into a field ham station. Free and open source (MIT).
 
 ```
 curl -fsSL https://raw.githubusercontent.com/ko6ejv/hConsole/main/install.sh | bash
