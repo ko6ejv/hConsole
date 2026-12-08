@@ -20,6 +20,7 @@
   <a href="#using-it">Using it</a> &nbsp;·&nbsp;
   <a href="#mesh-on-the-aio-board">Mesh</a> &nbsp;·&nbsp;
   <a href="#notes">Notes</a> &nbsp;·&nbsp;
+  <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
   <a href="#add-a-tool">Add a tool</a>
 </p>
 
@@ -89,6 +90,17 @@ Everything is logged to `~/.hconsole.log`. If a tool isn't packaged for your OS 
 - **VARA** is closed-source Windows software and doesn't run on 64-bit ARM. Use ARDOP on HF, packet on VHF, or an open VARA-FM-compatible modem.
 - **Storage:** a full install is several GB. hConsole expands the system to fill your card first; a 256 GB+ A2 card is a good field size.
 - **Battery:** SDR and LoRa daemons draw power. Stop the ones you aren't using.
+
+## Roadmap
+
+Coming from [hamkit.ai](https://hamkit.ai), adapted for the uConsole:
+
+- [ ] **Sat tracker:** pass predictions, live SatNOGS transmitters, dead-bird flags, CAT Doppler. Portable sat station: uConsole + HT/IC-705 + handheld Yagi.
+- [ ] **Nearest repeaters:** repeater directory with bearing and distance from the AIO GPS, one-tap tune (incl. DCS/DPL).
+- [ ] **Remote ops:** browser PTT page, so you can leave the uConsole and radio in the field and operate from your phone over Tailscale.
+- [ ] **Vera:** AI radio assistant ("tune CLARA", "next ISS pass"). Bring your own API key.
+- [ ] **FTX-1 control head:** keyboard-driven front panel for the Yaesu FTX-1.
+- [ ] **Anytone 578 controller:** zone and channel by name over the mic-port COM mode.
 
 ## Add a tool
 
