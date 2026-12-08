@@ -59,7 +59,12 @@ pick_menu() {
   local h w
   h=$(( $(tput lines 2>/dev/null || echo 24) - 2 )); w=$(( $(tput cols 2>/dev/null || echo 80) - 4 ))
   [ "$h" -gt 40 ] && h=40; [ "$w" -gt 110 ] && w=110
-  whiptail --title "hConsole $VERSION" --separate-output \
+  # amber-on-black, matching the hConsole / ZBM2 look
+  export NEWT_COLORS='root=yellow,black window=yellow,black border=yellow,black shadow=black,black
+title=black,yellow textbox=yellow,black listbox=yellow,black actlistbox=black,yellow
+checkbox=yellow,black actcheckbox=black,yellow button=black,yellow actbutton=yellow,black
+compactbutton=yellow,black sellistbox=black,yellow actsellistbox=black,yellow emptyscale=yellow,black'
+  whiptail --title " hCONSOLE $VERSION - the uConsole for hams " --separate-output \
     --checklist "Space = select, Enter = install. Already-installed tools are updated." \
     "$h" "$w" $((h - 8)) "${args[@]}" 3>&1 1>&2 2>&3
 }

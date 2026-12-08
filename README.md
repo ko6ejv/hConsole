@@ -1,59 +1,102 @@
+<p align="center">
+  <img src="docs/banner.svg" alt="hConsole - the uConsole for hams" width="100%">
+</p>
+
+<p align="center">
+  <a href="#install"><img alt="Install: one line" src="docs/badges/install.svg" height="22"></a>
+  <a href="LICENSE"><img alt="MIT license" src="docs/badges/license.svg" height="22"></a>
+  <img alt="uConsole CM4 | CM5" src="docs/badges/uconsole.svg" height="22">
+  <img alt="Free forever" src="docs/badges/free.svg" height="22">
+  <br>
+  <img alt="Modes: FT8 JS8 CW APRS SSTV" src="docs/badges/modes.svg" height="22">
+  <img alt="Mesh: Meshtastic + MeshCore" src="docs/badges/mesh.svg" height="22">
+  <br>
+  <a href="https://github.com/ko6ejv/hConsole/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/ko6ejv/hConsole/actions/workflows/ci.yml/badge.svg"></a>
+</p>
+
+<p align="center">
+  <b><a href="#install">Install</a></b> &nbsp;·&nbsp;
+  <a href="#whats-inside">What's inside</a> &nbsp;·&nbsp;
+  <a href="#using-it">Using it</a> &nbsp;·&nbsp;
+  <a href="#mesh-on-the-aio-board">Mesh</a> &nbsp;·&nbsp;
+  <a href="#notes">Notes</a> &nbsp;·&nbsp;
+  <a href="#add-a-tool">Add a tool</a>
+</p>
+
 # hConsole
 
-**The uConsole for hams.** One line turns a ClockworkPi uConsole into a field ham station. Free and open source (MIT).
+<p align="center"><b>The uConsole for hams.<br>One line turns a ClockworkPi uConsole into a field station.</b></p>
+
+> **h** is for **ham**. Same pocket computer, now with WSJT-X, JS8Call, CW, APRS, Winlink, SSTV, Meshtastic, MeshCore and the rest already set up and on the menu.
+
+hConsole is a free, open-source installer that runs **on top of** your uConsole image (ClockworkPi or Rex's Bookworm / Trixie, CM4 or CM5). Your screen, keyboard, battery and AIO-board drivers stay exactly as they are. You tick the tools you want, press Enter, and it installs them, adds menu icons and sets the serial-port and audio permissions.
+
+It also works on any 64-bit Raspberry Pi OS or Debian machine.
+
+## Install
+
+On the uConsole, open a terminal and paste:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/ko6ejv/hConsole/main/install.sh | bash
 ```
 
-A checklist opens. Tick what you want, press Enter, and hConsole installs it, adds menu icons, and sets the permissions. Run it again any time to add tools or update them.
+<p align="center"><img src="docs/menu.svg" alt="The hConsole checklist" width="70%"></p>
 
-hConsole runs **on top of** a uConsole image (ClockworkPi / Rex's Bookworm or Trixie, CM4 or CM5), so your screen, keyboard, battery and AIO board drivers stay intact. It also works on any 64-bit Raspberry Pi OS or Debian machine.
+Tick what you want with **Space**, press **Enter**, and let it run. Then log out and back in once so the radio and audio permissions take effect. Run `hconsole` again any time to add tools or update the ones you have.
 
-## What it installs
+## What's inside
 
-| Group | Tools |
-|---|---|
-| System | Fills the SD card, WiFi power-save off, serial/audio permissions, GPS time (gpsd + chrony) |
-| Rig control | Hamlib (rigctl / rigctld), flrig |
-| Digital | WSJT-X, JS8Call, FreeDV, fldigi + flmsg + flamp, QSSTV, GridTracker |
-| CW | [ZBM2 CW Tool](https://github.com/ko6ejv/zbm2-cw-tool) |
-| APRS | Direwolf, YAAC, Xastir |
-| Winlink | Pat, ARDOP (ardopcf) |
-| Packet | LinBPQ (experimental) |
-| Programming | CHIRP |
-| Mesh | Meshtastic (meshtasticd), MeshCore (meshcore-cli + pyMC for the AIO radio), Reticulum + NomadNet |
-| SDR | rtl-sdr, Gqrx, rtl_433, dump1090, SDR++ |
-| Other | KLog, Gpredict, xnec2c |
+<p align="center"><img src="docs/inside.svg" alt="What's inside hConsole" width="100%"></p>
 
-`hconsole --list` shows everything with its id.
+| Group | Tools | Notes |
+|---|---|---|
+| **System** | SD-card expand, WiFi power-save off, permissions, gpsd + chrony | GPS sets the clock for FT8 and your grid square |
+| **Rig control** | Hamlib (rigctl / rigctld), flrig | CAT for almost every radio |
+| **Digital** | WSJT-X, JS8Call, FreeDV, fldigi + flmsg + flamp, QSSTV, GridTracker | flmsg / flamp are the NBEMS emcomm forms |
+| **CW** | [ZBM2 CW Tool](https://github.com/ko6ejv/zbm2-cw-tool) | Neural CW decoder, auto-reply, CAT |
+| **APRS** | Direwolf, YAAC, Xastir | Starter `~/direwolf.conf` included |
+| **Winlink** | Pat, ARDOP (ardopcf) | Packet on VHF, ARDOP on HF |
+| **Packet** | LinBPQ *(experimental)* | Node + BBS |
+| **Programming** | CHIRP | HTs and mobiles |
+| **Mesh** | Meshtastic (meshtasticd), MeshCore (meshcore-cli + pyMC), Reticulum + NomadNet | Runs on the AIO's LoRa radio |
+| **SDR** | rtl-sdr, Gqrx, rtl_433, dump1090, SDR++ | AIO board or any RTL-SDR |
+| **More** | KLog, Gpredict, xnec2c | Logging, satellites, antenna modeling |
 
-## Usage
+## Using it
 
 ```
-hconsole                    # checklist
-hconsole --defaults         # recommended set, no menu
-hconsole --only wsjtx,pat   # just these
-hconsole --all              # everything
-hconsole --dry-run --all    # show what would happen
-hconsole --update           # update hConsole, then open the checklist
+hconsole                     # open the checklist
+hconsole --defaults          # recommended set, no menu
+hconsole --only wsjtx,pat    # just these
+hconsole --all               # everything
+hconsole --list              # every module and its id
+hconsole --dry-run --all     # show what would happen, change nothing
+hconsole --update            # update hConsole, then open the checklist
 ```
 
-Everything is logged to `~/.hconsole.log`. Log out and back in once after the first run so serial-port and audio permissions apply.
+Everything is logged to `~/.hconsole.log`. If a tool isn't packaged for your OS yet, hConsole says so and carries on with the rest.
+
+## Mesh on the AIO board
+
+- **Meshtastic:** installs `meshtasticd`. Pick the AIO's LoRa module in `/etc/meshtasticd/config.yaml` (examples in `/etc/meshtasticd/available.d`), then `sudo systemctl enable --now meshtasticd`.
+- **MeshCore:** installs `meshcore-cli` for companion radios (T-Deck, Heltec, RAK over USB or BLE) and **pyMC**, a Linux-native MeshCore stack for the AIO's SX1262. On the **AIO v2**, add `use_dio3_tcxo: true` and `use_dio2_rf: true` to the sx1262 section of its config.
+- Both want the same radio. Install both if you like, but **run one at a time**.
 
 ## Notes
 
-- **VARA** is closed-source Windows software and does not run on 64-bit ARM. Use ARDOP on HF, packet on VHF, or an open VARA-FM-compatible modem.
-- **Meshtastic and MeshCore** both want the AIO's LoRa radio. Install both if you like, but run one at a time.
-- **AIO v2 + MeshCore (pyMC):** add `use_dio3_tcxo: true` and `use_dio2_rf: true` to the sx1262 section of its config.
-- If a tool isn't in your OS's package list, hConsole says so and carries on with the rest.
+- **VARA** is closed-source Windows software and doesn't run on 64-bit ARM. Use ARDOP on HF, packet on VHF, or an open VARA-FM-compatible modem.
+- **Storage:** a full install is several GB. hConsole expands the system to fill your card first; a 256 GB+ A2 card is a good field size.
+- **Battery:** SDR and LoRa daemons draw power. Stop the ones you aren't using.
 
-## Adding a tool
+## Add a tool
 
-Each tool is one file in `modules/`: a short header (`name`, `group`, `desc`, `default`) and an `m_install` function. Helpers are in `lib/common.sh` (`apt_install`, `gh_asset`, `desktop_entry`, ...). Pull requests welcome.
+Each tool is one file in [`modules/`](modules): four header lines (`name`, `group`, `desc`, `default`) and an `m_install` function. Helpers live in [`lib/common.sh`](lib/common.sh) (`apt_install`, `gh_asset`, `desktop_entry`, `add_groups` ...). Copy one, change it, open a pull request.
+
+The art in `docs/` is generated by [`tools/make_art.py`](tools/make_art.py) in the same amber pixel style as the ZBM2 CW Tool.
 
 ## Credits
 
-Inspired by KM4ACK's Build-a-Pi, The Tech Prepper's EmComm Tools, HamPi and DigiPi. hConsole just installs other people's excellent software; all credit to their authors.
+hConsole only installs other people's excellent software; all credit to their authors. Inspired by KM4ACK's **Build-a-Pi**, The Tech Prepper's **EmComm Tools**, **HamPi** and **DigiPi**. Fonts: Px437 IBM VGA (CC BY-SA 4.0) and Press Start 2P (OFL), see [`fonts/`](fonts).
 
-73 de KO6EJV
+<p align="center"><img src="docs/zbm2-logo.svg" alt="ZBM2" width="140"><br><b>73 de KO6EJV</b><br><sub>-.-. --.- -.. . --.. -... -- ..---</sub></p>
