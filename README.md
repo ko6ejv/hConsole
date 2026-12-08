@@ -22,7 +22,8 @@
   <a href="#zbm2-field-tools">Field Tools</a> &nbsp;·&nbsp;
   <a href="#notes">Notes</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
-  <a href="#add-a-tool">Add a tool</a>
+  <a href="#add-a-tool">Add a tool</a> &nbsp;·&nbsp;
+  <a href="docs/BUILD.md"><b>Build your own</b></a>
 </p>
 
 # hConsole
@@ -34,6 +35,8 @@
 hConsole is a free, open-source installer that runs **on top of** your uConsole image (ClockworkPi or Rex's Bookworm / Trixie, CM4 or CM5). Your screen, keyboard, battery and AIO-board drivers stay exactly as they are. You tick the tools you want, press Enter, and it installs them, adds menu icons and sets the serial-port and audio permissions.
 
 It also works on any 64-bit Raspberry Pi OS or Debian machine.
+
+**Don't have a uConsole yet?** See **[Build your own](docs/BUILD.md)**: the full parts list (kit, compute module, batteries, AIO board, [ZBM2 antennas](https://zbm2industries.com/collections/mesh)) and assembly notes.
 
 ## Install
 
