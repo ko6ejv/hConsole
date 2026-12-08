@@ -21,7 +21,7 @@ DEFAULTS = {
           "*qlog*.desktop *klog*.desktop *xnec2c*.desktop",
     "digital": "wsjtx.desktop *js8call*.desktop fldigi*.desktop flmsg*.desktop flamp*.desktop "
                "*qsstv*.desktop *gridtracker*.desktop hconsole-pat.desktop",
-    "ism_mesh": "hconsole-meshtastic.desktop hconsole-meshcore.desktop hconsole-nomadnet.desktop",
+    "ism_mesh": "*meshcore-uconsole*.desktop hconsole-meshtastic.desktop hconsole-meshcore.desktop hconsole-nomadnet.desktop",
     "favorites": "hconsole-hconsole.desktop wsjtx.desktop zbm2-cw-tool.desktop "
                  "hconsole-field-spot.desktop hconsole-field-repeaters.desktop",
 }

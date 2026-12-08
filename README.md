@@ -64,7 +64,7 @@ Tick what you want with **Space**, press **Enter**, and let it run. Every app ge
 | **Winlink** | Pat, ARDOP (ardopcf) | Packet on VHF, ARDOP on HF |
 | **Packet** | LinBPQ *(experimental)* | Node + BBS |
 | **Programming** | CHIRP | HTs and mobiles |
-| **Mesh** | Meshtastic (meshtasticd), MeshCore (meshcore-cli + pyMC), Reticulum + NomadNet | Runs on the AIO's LoRa radio |
+| **Mesh** | Meshtastic (meshtasticd), MeshCore (**meshcore-uconsole** node app, meshcore-cli, pyMC), Reticulum + NomadNet | Runs on the AIO's LoRa radio |
 | **SDR** | rtl-sdr, Gqrx, rtl_433, dump1090, SDR++ | AIO board or any RTL-SDR |
 | **Logging** | QLog, KLog | POTA / SOTA / WWFF reference fields |
 | **More** | Gpredict, xnec2c | Logging, satellites, antenna modeling |
@@ -91,7 +91,7 @@ Everything is logged to `~/.hconsole.log`. If a tool isn't packaged for your OS 
 ## Mesh on the AIO board
 
 - **Meshtastic:** installs `meshtasticd`. Pick the AIO's LoRa module in `/etc/meshtasticd/config.yaml` (examples in `/etc/meshtasticd/available.d`), then `sudo systemctl enable --now meshtasticd`.
-- **MeshCore:** installs `meshcore-cli` for companion radios (T-Deck, Heltec, RAK over USB or BLE) and **pyMC**, a Linux-native MeshCore stack for the AIO's SX1262. On the **AIO v2**, add `use_dio3_tcxo: true` and `use_dio2_rf: true` to the sx1262 section of its config.
+- **MeshCore:** turns the uConsole itself into a MeshCore companion node with [meshcore-uconsole](https://github.com/cwill747/meshcore-uconsole), a desktop app that drives the AIO's LoRa radio directly (pick the HackerGadgets AIO preset). Also installs `meshcore-cli` for companion radios (T-Deck, Heltec, RAK over USB or BLE) and **pyMC**, a Linux-native MeshCore stack for the AIO's SX1262. On the **AIO v2**, add `use_dio3_tcxo: true` and `use_dio2_rf: true` to the sx1262 section of its config.
 - Both want the same radio. Install both if you like, but **run one at a time**.
 
 ## ZBM2 Field Tools

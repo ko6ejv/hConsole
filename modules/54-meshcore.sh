@@ -1,6 +1,7 @@
 # name: MeshCore
 # group: Mesh
-# desc: meshcore-cli for companion radios + pyMC for the AIO LoRa radio
+# desc: MeshCore node on the AIO LoRa radio (meshcore-uconsole app) + meshcore-cli for companion radios
+# desktop: *meshcore-uconsole*.desktop
 # default: ON
 m_install() {
   ensure_pipx
@@ -15,6 +16,26 @@ m_install() {
   run "$venv/bin/pip" install -q "pymc-core[hardware]"
   if command -v raspi-config >/dev/null; then run sudo raspi-config nonint do_spi 0; fi
   add_groups spi gpio
+  # meshcore-uconsole: GTK MeshCore companion node + analyzer with an AIO preset (cwill747, built on pyMC)
+  if [ "$ARCH" = arm64 ]; then
+    local codename
+    codename="$(. /etc/os-release && echo "${VERSION_CODENAME:-trixie}")"
+    case "$codename" in bookworm|trixie) ;; *) codename=trixie ;; esac
+    if [ "$HCONSOLE_DRY" != 1 ]; then
+      curl -fsSL https://cwill747.github.io/meshcore-uconsole/KEY.gpg | sudo gpg --dearmor --yes -o /usr/share/keyrings/meshcore.gpg
+      echo "deb [signed-by=/usr/share/keyrings/meshcore.gpg arch=arm64] https://cwill747.github.io/meshcore-uconsole $codename main" \
+        | sudo tee /etc/apt/sources.list.d/meshcore.list >/dev/null
+      APT_UPDATED=0; rm -f "$APT_STAMP"
+    fi
+    apt_update_once
+    if apt_has meshcore-uconsole; then
+      apt_install meshcore-uconsole
+      ok "MeshCore node app installed - open 'MeshCore' from the menu, pick the HackerGadgets AIO preset"
+    else
+      [ "$HCONSOLE_DRY" = 1 ] || sudo rm -f /etc/apt/sources.list.d/meshcore.list
+      warn "meshcore-uconsole repo unavailable right now - pyMC and meshcore-cli are still installed"
+    fi
+  fi
   note "Companion radio: meshcore-cli -s /dev/ttyACM0   (or -a <BLE address>)"
   note "AIO radio: pyMC is in $venv. AIO v2 needs use_dio3_tcxo: true and use_dio2_rf: true in the sx1262 config."
   note "MeshCore and Meshtastic can't share the AIO radio at once - run one daemon at a time."
