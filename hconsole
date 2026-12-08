@@ -82,7 +82,10 @@ run_module() {
     m_install
   )
   rc=$?
-  if [ $rc -eq 0 ]; then desktop_icons "${M_DESKTOP[$id]}"; RESULT_OK+=("${M_NAME[$id]}"); else RESULT_BAD+=("${M_NAME[$id]}"); warn "${M_NAME[$id]} had a problem - see $HCONSOLE_LOG"; fi
+  if [ $rc -eq 0 ]; then desktop_icons "${M_DESKTOP[$id]}"; RESULT_OK+=("${M_NAME[$id]}"); else
+    RESULT_BAD+=("${M_NAME[$id]}"); warn "${M_NAME[$id]} had a problem. Last lines of $HCONSOLE_LOG:"
+    tail -6 "$HCONSOLE_LOG" | sed 's/^/      /'
+  fi
 }
 
 hconsole_launcher() {

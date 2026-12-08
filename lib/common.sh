@@ -26,7 +26,13 @@ run() {
 APT_UPDATED=0
 apt_update_once() {
   [ "$APT_UPDATED" = 1 ] && return 0
-  run sudo apt-get update -q && APT_UPDATED=1
+  APT_UPDATED=1
+  # one broken third-party repo makes apt-get update exit non-zero; carry on with what we have
+  if ! run sudo apt-get update -q; then
+    warn "apt-get update reported errors (a repo may be down or broken) - continuing:"
+    grep -E '^(E|W|Err):' "$HCONSOLE_LOG" | tail -3 | sed 's/^/      /'
+  fi
+  return 0
 }
 
 # apt_has PKG - true when apt can install PKG on this machine
