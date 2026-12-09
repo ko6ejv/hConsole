@@ -29,7 +29,7 @@ m_install() {
     (cd "$tmp/uconsole_keyboard_flash" && run sudo ./maple_upload ttyACM0 2 1EAF:0003 clockworkpi_uconsole_default.bin) || true
   fi
   sleep 4
-  if ls /dev/input/by-id/ 2>/dev/null | grep -q 'event-kbd'; then
+  if compgen -G '/dev/input/by-id/*event-kbd' >/dev/null; then
     mkdir -p "$(dirname "$QMK_MARK")"; echo "$ver" >"$QMK_MARK"
     ok "keyboard flashed with QMK $ver - Select + trackball scrolls, Select + ball click = precision mode"
     rm -rf "$tmp"
