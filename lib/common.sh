@@ -95,7 +95,8 @@ put_on_desktop() {
 desktop_icons() {
   local p f found=0
   for p in $1; do
-    for f in /usr/share/applications/$p /usr/local/share/applications/$p "$APPS_DIR"/$p; do
+    for f in /usr/share/applications/$p /usr/local/share/applications/$p "$APPS_DIR"/$p \
+             /var/lib/flatpak/exports/share/applications/$p; do
       [ -f "$f" ] && { put_on_desktop "$f"; found=1; }
     done
   done
