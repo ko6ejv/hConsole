@@ -1,0 +1,4 @@
+#!/bin/sh
+# Launch MeshCore Console with hConsole's uConsole AIO v2 defaults.
+python3 "$(dirname "$(readlink -f "$0")")/meshcore_defaults.py" "$@" 2>/dev/null
+exec env MESHCORE_EN_PINS=16 meshcore-console

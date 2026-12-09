@@ -41,7 +41,7 @@ m_install() {
       # is picked, so the launcher sets it every time (otherwise: "TX completion timeout").
       if [ "$HCONSOLE_DRY" != 1 ] && [ -f /usr/share/applications/meshcore-console.desktop ]; then
         mkdir -p "$APPS_DIR"
-        sed 's|^Exec=meshcore-console|Exec=env MESHCORE_EN_PINS=16 meshcore-console|' \
+        sed "s|^Exec=meshcore-console|Exec=$HCONSOLE_ROOT/lib/hconsole-meshcore|" \
           /usr/share/applications/meshcore-console.desktop >"$APPS_DIR/meshcore-console.desktop"
       fi
       ok "MeshCore node app installed - open 'MeshCore', Settings > Hardware > 'uConsole HG AIOv2'"
