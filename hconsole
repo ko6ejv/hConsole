@@ -7,7 +7,8 @@ export HCONSOLE_ROOT
 # shellcheck source=lib/common.sh
 . "$HCONSOLE_ROOT/lib/common.sh"
 
-VERSION="0.1.0"
+NOTIFY=0
+VERSION="$(cat "$HCONSOLE_ROOT/VERSION" 2>/dev/null || echo 0)"
 
 usage() {
   cat <<EOF
@@ -21,6 +22,8 @@ hConsole $VERSION - ham radio tools for the uConsole
   hconsole --dry-run ...   show what would happen, change nothing
   hconsole --update        update hConsole itself, then open the checklist
   hconsole --desktop       put desktop icons on for everything already installed
+  hconsole --report        make a bug report (system info + log) and open a pre-filled GitHub issue
+  hconsole --check-update  say if a newer hConsole is out (--notify: desktop pop-up)
   hconsole --callsign      set or change your callsign and grid (desktop + Field Tools)
   hconsole --fix-keyring   reset a forgotten keyring password (backs up the old one, no more prompts)
   hconsole --layout        sort icons into VHF/UHF | HF | DIGITAL | ISM MESH zones + taskbar favourites
@@ -109,6 +112,70 @@ fix_keyring() {
   note "Reboot now: sudo reboot"
 }
 
+# --- versions, updates, bug reports -------------------------------------------------------------
+SETTINGS="$HOME/.config/hconsole/hconsole.ini"
+setting() { sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$SETTINGS" 2>/dev/null | head -1; }
+
+# newest VERSION on GitHub if it's above ours (empty otherwise, or when the check is turned off / offline)
+newer_version() {
+  [ "$(setting update_check)" = no ] && return 0
+  local remote
+  remote="$(curl -fsS -m 5 https://raw.githubusercontent.com/ko6ejv/hConsole/main/VERSION 2>/dev/null | head -1 | tr -cd '0-9.')"
+  [ -n "$remote" ] && [ "$remote" != "$VERSION" ] \
+    && [ "$(printf '%s\n%s\n' "$VERSION" "$remote" | sort -V | tail -1)" = "$remote" ] && echo "$remote"
+  return 0
+}
+
+self_update() {
+  local before after
+  before="$VERSION"
+  git -C "$HCONSOLE_ROOT" pull --ff-only -q || { warn "couldn't update - see: git -C $HCONSOLE_ROOT status"; return 0; }
+  after="$(cat "$HCONSOLE_ROOT/VERSION" 2>/dev/null)"
+  if [ "$after" != "$before" ]; then
+    say "hConsole $before -> $after. What's new:"
+    # CHANGELOG sections newer than the version we had
+    awk -v old="$before" '/^## /{v=$2; show=(v!=old); if(!show) exit} show' "$HCONSOLE_ROOT/CHANGELOG.md" | head -40 | sed 's/^/   /'
+  else ok "hConsole $after is the newest"; fi
+}
+
+# login-time update check (a desktop pop-up when there's a new version); off with update_check = no
+update_autostart() {
+  mkdir -p "$HOME/.config/autostart" "$(dirname "$SETTINGS")"
+  [ -f "$SETTINGS" ] || printf '# hConsole settings\n# update_check = no  turns off the new-version check (it asks GitHub for the VERSION file)\nupdate_check = yes\n' >"$SETTINGS"
+  printf '[Desktop Entry]\nType=Application\nName=hConsole update check\nExec=sh -c "sleep 90; %s --check-update --notify"\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n' \
+    "$HCONSOLE_ROOT/hconsole" >"$HOME/.config/autostart/hconsole-update-check.desktop"
+}
+
+bug_report() {
+  local out failed os title body url
+  out="$HOME/hconsole-report-$(date +%Y%m%d-%H%M).txt"
+  failed="$(paste -sd, "$HOME/.config/hconsole/last-failed" 2>/dev/null | sed 's/,/, /g')"
+  os="$(sed -n 's/^PRETTY_NAME="\{0,1\}\([^"]*\)"\{0,1\}/\1/p' /etc/os-release 2>/dev/null)"
+  {
+    echo "hConsole $VERSION ($(git -C "$HCONSOLE_ROOT" log -1 --format='%h %cs' 2>/dev/null))"
+    echo "Board:   $(board_model)  arch $ARCH  uConsole: $(is_uconsole && echo yes || echo no)"
+    echo "OS:      $os   kernel $(uname -r)"
+    echo "Disk:    $(df -h / | awk 'NR==2{print $3" used, "$4" free"}')"
+    echo "Hamlib:  $(rigctl --version 2>/dev/null | head -1)"
+    echo "Failed last run: ${failed:-none}"
+    echo
+    echo "---- last 200 lines of $HCONSOLE_LOG ----"
+    tail -200 "$HCONSOLE_LOG" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g'
+  } >"$out"
+  title="Bug: ${failed:-<what went wrong>}"
+  body="**What happened**%0A%0A%0A**What I expected**%0A%0A%0A**Setup**%0AhConsole $VERSION, $(board_model), $os, $ARCH%0AFailed last run: ${failed:-none}%0A%0A**Report file**%0ADrag $(basename "$out") (in your home folder) into this box."
+  url="https://github.com/ko6ejv/hConsole/issues/new?labels=bug&title=$(printf '%s' "$title" | sed 's/ /%20/g; s/,/%2C/g')&body=$(printf '%s' "$body" | sed 's/ /%20/g; s/,/%2C/g; s/(/%28/g; s/)/%29/g')"
+  ok "report saved: $out"
+  note "It has your hConsole log and system info (no passwords). Check it before posting."
+  if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null; then
+    xdg-open "$url" >/dev/null 2>&1 &
+    note "Opened a new GitHub issue - describe what went wrong and drag the report file in."
+  else
+    note "Open this to file it (needs a free GitHub account):"
+    echo "   $url"
+  fi
+}
+
 desktop_layout() {
   [ "$HCONSOLE_DRY" = 1 ] && { note "would arrange the desktop into four zones"; return 0; }
   say "Desktop zones"
@@ -128,8 +195,11 @@ main() {
       --layout) mode=layout ;;
       --fix-keyring) mode=keyring ;;
       --callsign) mode=callsign ;;
+      --report) mode=report ;;
+      --check-update) mode=checkupdate ;;
+      --notify) NOTIFY=1 ;;
       --dry-run) export HCONSOLE_DRY=1 ;;
-      --update) git -C "$HCONSOLE_ROOT" pull --ff-only -q && exec "$0" ;;
+      --update) self_update; exec "$0" ;;
       -h|--help) usage; exit 0 ;;
       *) echo "unknown option: $1"; usage; exit 1 ;;
     esac
@@ -150,6 +220,16 @@ main() {
   fi
   if [ "$mode" = layout ]; then desktop_layout; exit 0; fi
   if [ "$mode" = keyring ]; then fix_keyring; exit 0; fi
+  if [ "$mode" = report ]; then bug_report; exit 0; fi
+  if [ "$mode" = checkupdate ]; then
+    local v; v="$(newer_version)"
+    if [ -n "$v" ]; then
+      echo "hConsole $v is out (you have $VERSION) - update with: hconsole --update"
+      [ "${NOTIFY:-}" = 1 ] && command -v notify-send >/dev/null && \
+        notify-send -i "$HCONSOLE_ROOT/docs/hconsole-icon.png" "hConsole $v is out" "You have $VERSION. Open a terminal and run: hconsole --update"
+    else echo "hConsole $VERSION is up to date"; fi
+    exit 0
+  fi
   if [ "$mode" = callsign ]; then station_setup force; desktop_layout; exit 0; fi
 
   local chosen=()
@@ -167,6 +247,8 @@ main() {
 
   echo "=== hConsole $VERSION $(date)" >>"$HCONSOLE_LOG"
   say "hConsole $VERSION on $(board_model) ($ARCH)"
+  local nv; nv="$(newer_version)"
+  [ -n "$nv" ] && warn "hConsole $nv is out (you have $VERSION) - Ctrl+C and run: hconsole --update"
   if is_uconsole; then note "uConsole detected"; else note "Not a uConsole image - generic Debian/Pi OS install"; fi
   if [ "$HCONSOLE_DRY" != 1 ]; then
     sudo -v || exit 1
@@ -179,6 +261,7 @@ main() {
 
   desktop_quick_exec
   hconsole_launcher
+  [ "$HCONSOLE_DRY" = 1 ] || update_autostart
   RESULT_OK=(); RESULT_BAD=()
   for id in "${chosen[@]}"; do run_module "$id"; done
 
@@ -186,7 +269,11 @@ main() {
   say "Done"
   if [ ${#RESULT_OK[@]} -gt 0 ]; then ok "installed: ${RESULT_OK[*]}"; fi
   desktop_layout
-  if [ ${#RESULT_BAD[@]} -gt 0 ]; then warn "check the log for: ${RESULT_BAD[*]}  ($HCONSOLE_LOG)"; fi
+  printf '%s\n' "${RESULT_BAD[@]}" >"$HOME/.config/hconsole/last-failed" 2>/dev/null || true
+  if [ ${#RESULT_BAD[@]} -gt 0 ]; then
+    warn "check the log for: ${RESULT_BAD[*]}  ($HCONSOLE_LOG)"
+    warn "stuck? send a bug report in one step:  hconsole --report"
+  fi
   note "Log out and back in once so serial-port and audio permissions take effect."
   rm -f "$APT_STAMP"
 }

@@ -83,6 +83,8 @@ hconsole --list              # every module and its id
 hconsole --dry-run --all     # show what would happen, change nothing
 hconsole --update            # update hConsole, then open the checklist
 hconsole --desktop           # put desktop icons on for everything already installed
+hconsole --report            # something broke? saves system info + log, opens a pre-filled GitHub issue
+hconsole --check-update      # is there a newer hConsole?
 hconsole --callsign          # set your callsign + grid (shown on the desktop)
 hconsole --fix-keyring       # forgot the keyring password? reset it, no more prompts
 hconsole --layout            # sort icons into the four zones + pin taskbar favourites
@@ -126,6 +128,12 @@ field-where                     # your position and grid
 ![field-spot](docs/shots/spot.svg)
 
 <sub>Field Tools shots are the real programs run by `tools/term_shots.py` on saved data (repeater list is sample data). Regenerate them with `python3 tools/term_shots.py`.</sub>
+
+### Updates and bug reports
+
+hConsole checks GitHub for a newer version when you run it, and pops up a desktop notice after you log in when one is out. `hconsole --update` installs it and shows what's new (see [CHANGELOG.md](CHANGELOG.md)). To turn the check off, set `update_check = no` in `~/.config/hconsole/hconsole.ini`.
+
+Something didn't install? Run `hconsole --report`. It saves a report file (your hConsole version, board, OS and the end of the install log - no passwords) and opens a pre-filled [GitHub issue](https://github.com/ko6ejv/hConsole/issues/new/choose): describe what happened and drag the file in.
 
 ### Desktop zones
 

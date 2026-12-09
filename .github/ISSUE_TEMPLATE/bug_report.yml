@@ -1,0 +1,35 @@
+name: Bug report
+description: Something didn't install or doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fastest way: on the uConsole run `hconsole --report`. It saves your system info + log and opens this form for you.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Which tool / module, and what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: input
+    id: version
+    attributes:
+      label: hConsole version
+      description: First line of `hconsole --help`
+      placeholder: "0.2.0"
+  - type: dropdown
+    id: hw
+    attributes:
+      label: Hardware
+      options: [uConsole CM4, uConsole CM5, Raspberry Pi 4/5, Other]
+  - type: textarea
+    id: report
+    attributes:
+      label: Report file / log
+      description: Drag the hconsole-report-*.txt file here, or paste the end of ~/.hconsole.log
