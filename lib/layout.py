@@ -22,8 +22,8 @@ DEFAULTS = {
     "digital": "wsjtx.desktop *js8call*.desktop fldigi*.desktop flmsg*.desktop flamp*.desktop "
                "*qsstv*.desktop *gridtracker*.desktop hconsole-pat.desktop",
     "ism_mesh": "*meshcore-uconsole*.desktop hconsole-meshtastic.desktop hconsole-meshcore.desktop hconsole-nomadnet.desktop",
-    "favorites": "hconsole-hconsole.desktop wsjtx.desktop zbm2-cw-tool.desktop "
-                 "hconsole-field-spot.desktop hconsole-field-repeaters.desktop",
+    "favorites": "hconsole-hconsole.desktop *claude*.desktop wsjtx.desktop zbm2-cw-tool.desktop "
+                 "hconsole-field-spot.desktop",
 }
 # screen + grid (uConsole: 1280x720, panel along the top)
 SCREEN_W, SCREEN_H, PANEL = 1280, 720, 36
@@ -38,10 +38,18 @@ def desktop_dir():
     return d if d and d != HOME else os.path.join(HOME, "Desktop")
 
 
+OLD_DEFAULT_FAVS = ["hconsole-hconsole.desktop wsjtx.desktop zbm2-cw-tool.desktop "
+                    "hconsole-field-spot.desktop hconsole-field-repeaters.desktop"]
+
+
 def load():
     c = configparser.ConfigParser()
     c["layout"] = DEFAULTS
     c.read(USER_CONF)
+    if " ".join(c["layout"].get("favorites", "").split()) in OLD_DEFAULT_FAVS:
+        c["layout"]["favorites"] = DEFAULTS["favorites"]      # untouched old default -> new default
+        with open(USER_CONF, "w") as f:
+            c.write(f)
     if not os.path.exists(USER_CONF):
         os.makedirs(os.path.dirname(USER_CONF), exist_ok=True)
         with open(USER_CONF, "w") as f:
@@ -135,7 +143,7 @@ def pin_favorites(favs):
     if "panel" not in cp:
         cp["panel"] = {}
     have = [cp["panel"][k] for k in sorted(k for k in cp["panel"] if k.startswith("launcher_"))]
-    found = [f for f in favs if find_launcher(f)]
+    found = [n for f in favs for n in [find_launcher(f)] if n]
     want = have + [f for f in found if f not in have]
     for k in [k for k in cp["panel"] if k.startswith("launcher_")]:
         del cp["panel"][k]
@@ -147,12 +155,14 @@ def pin_favorites(favs):
     return found
 
 
-def find_launcher(name):
+def find_launcher(pattern):
+    """Bare .desktop file name for a favourite (glob patterns allowed), or None if not installed."""
     for d in (os.path.join(HOME, ".local", "share", "applications"), "/usr/share/applications",
               "/usr/local/share/applications"):
-        if os.path.exists(os.path.join(d, name)):
-            return True
-    return False
+        hits = sorted(glob.glob(os.path.join(d, pattern)))
+        if hits:
+            return os.path.basename(hits[0])
+    return None
 
 
 def restart_desktop():
