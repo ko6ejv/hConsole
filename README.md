@@ -69,6 +69,7 @@ Tick what you want with **Space**, press **Enter**, and let it run. Every app ge
 | **Logging** | QLog, KLog | POTA / SOTA / WWFF reference fields |
 | **More** | Gpredict, xnec2c | Logging, satellites, antenna modeling |
 | **Field** | ZBM2 Field Tools | POTA self-spot, sat passes + Doppler, repeaters near you + one-tap tune. See below |
+| **Keyboard** | Community QMK keyboard firmware (opt-in) | Smoother trackball, Select + ball to scroll, Select + ball click for precision mode |
 | **Remote** | Tailscale, Raspberry Pi Connect, Claude Desktop (official Linux beta) | Tailscale: `sudo tailscale up --ssh`. Pi Connect: `rpi-connect signin`, then use the uConsole's screen from any browser |
 
 ## Using it
