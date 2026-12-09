@@ -101,6 +101,15 @@ def assign(icons, conf):
     return out
 
 
+def screen_names():
+    """Wayland (labwc) keeps one desktop-items-<output>.conf per screen (uConsole: DSI-1)."""
+    try:
+        out = subprocess.run(["wlr-randr"], capture_output=True, text=True, timeout=5).stdout
+        return [l.split()[0] for l in out.splitlines() if l and not l[0].isspace()]
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
 def write_positions(zones, desk):
     """pcmanfm keeps icon positions per desktop folder in desktop-items-0.conf, one [file] section each."""
     boxes = zone_boxes()
@@ -110,9 +119,15 @@ def write_positions(zones, desk):
             pos[icon] = (x, y)
     profiles = set(glob.glob(os.path.join(HOME, ".config", "pcmanfm", "*"))) | {
         os.path.join(HOME, ".config", "pcmanfm", p) for p in ("LXDE-pi", "default")}
+    names = {"0"} | set(screen_names())
+    paths = []
     for prof in profiles:
         os.makedirs(prof, exist_ok=True)
-        path = os.path.join(prof, "desktop-items-0.conf")
+        names |= {os.path.basename(f)[len("desktop-items-"):-len(".conf")]
+                  for f in glob.glob(os.path.join(prof, "desktop-items-*.conf"))}
+    for prof in profiles:
+        paths += [os.path.join(prof, f"desktop-items-{n}.conf") for n in sorted(names)]
+    for path in paths:
         cp = configparser.ConfigParser(interpolation=None, strict=False)
         cp.optionxform = str
         cp.read(path)
@@ -124,6 +139,9 @@ def write_positions(zones, desk):
         cp["*"]["desktop_fg"] = "#ffb000"
         cp["*"]["desktop_shadow"] = "#000000"
         cp["*"]["show_trash"] = "0"
+        cp["*"]["show_documents"] = "0"
+        cp["*"]["desktop_font"] = "Sans 9"       # small labels so the zones don't overlap
+        cp["*"]["folder"] = desk                  # images can ship with someone else's home here
         cp["*"]["show_mounts"] = "0"
         for icon, (x, y) in pos.items():
             cp[icon] = {"x": str(x), "y": str(y)}
