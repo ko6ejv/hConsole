@@ -14,7 +14,14 @@ m_install() {
   run python3 -m venv "$venv"
   run "$venv/bin/pip" install -q --upgrade pip
   run "$venv/bin/pip" install -q "pymc-core[hardware]"
-  if command -v raspi-config >/dev/null; then run sudo raspi-config nonint do_spi 0; fi
+  # The AIO LoRa radio is on SPI1. Turn that bus on (not raspi-config do_spi: that's SPI0 and,
+  # per meshcore-uconsole, can kill the internal display on CM5 + Trixie).
+  if is_uconsole && [ "$HCONSOLE_DRY" != 1 ] && ! grep -q '^dtoverlay=spi1-1cs' /boot/firmware/config.txt 2>/dev/null; then
+    echo 'dtoverlay=spi1-1cs' | sudo tee -a /boot/firmware/config.txt >/dev/null
+    warn "turned on SPI1 for the AIO LoRa radio - reboot before opening MeshCore"
+  elif ! is_uconsole && command -v raspi-config >/dev/null; then
+    run sudo raspi-config nonint do_spi 0
+  fi
   add_groups spi gpio
   # meshcore-uconsole: GTK MeshCore companion node + analyzer with an AIO preset (cwill747, built on pyMC)
   if [ "$ARCH" = arm64 ]; then
@@ -30,7 +37,8 @@ m_install() {
     apt_update_once
     if apt_has meshcore-uconsole; then
       apt_install meshcore-uconsole
-      ok "MeshCore node app installed - open 'MeshCore' from the menu, pick the HackerGadgets AIO preset"
+      ok "MeshCore node app installed - open 'MeshCore', Settings > Hardware > 'uConsole HG AIOv2'"
+      note "Check the radio any time with: meshcore-console doctor"
     else
       [ "$HCONSOLE_DRY" = 1 ] || sudo rm -f /etc/apt/sources.list.d/meshcore.list
       warn "meshcore-uconsole repo unavailable right now - pyMC and meshcore-cli are still installed"
