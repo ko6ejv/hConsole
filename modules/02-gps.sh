@@ -4,7 +4,7 @@
 # default: ON
 m_install() {
   apt_install gpsd gpsd-clients chrony
-  local dev="" p aio_on=0
+  local dev="" p aio_on=0 need_reboot=0
   # AIO v2: the GPS starts powered off - it's switched by GPIO 27 (high = on)
   if is_uconsole && command -v pinctrl >/dev/null && [ "$HCONSOLE_DRY" != 1 ]; then
     sudo pinctrl set 27 op dh && aio_on=1 && sleep 3
@@ -20,11 +20,15 @@ m_install() {
     # the AIO GPS sits on the GPIO 14/15 serial port, which is off on a fresh image
     run sudo raspi-config nonint do_serial_cons 1   # no login console on it
     run sudo raspi-config nonint do_serial_hw 0     # serial port hardware on
-    warn "turned on the serial port the AIO GPS uses - reboot, then: hconsole --only gps"
-    return 0
+    need_reboot=1
+  fi
+  if [ -z "$dev" ] && is_uconsole; then
+    # Don't wait around: point gpsd at the AIO GPS port now. After the next boot the GPS powers on,
+    # gpsd picks it up and finds satellites in the background - nothing to babysit.
+    dev=/dev/serial0; aio_on=1
   fi
   if [ -z "$dev" ]; then
-    warn "no GPS talking on the usual ports - plug one in (or enable the AIO GPS) and run this module again"
+    warn "no GPS found - plug one in and run: hconsole --only gps"
     return 0
   fi
   [ "$HCONSOLE_DRY" = 1 ] && return 0
@@ -41,5 +45,9 @@ m_install() {
   fi
   run sudo systemctl enable --now gpsd
   run sudo systemctl restart chrony
-  ok "GPS on $dev (check with: cgps)"
+  if [ "$need_reboot" = 1 ]; then
+    ok "GPS set up on $dev - it starts by itself after the next reboot and gets a fix in the background"
+  else
+    ok "GPS on $dev - getting a fix in the background (peek any time with: cgps)"
+  fi
 }
