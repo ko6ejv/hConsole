@@ -37,6 +37,13 @@ m_install() {
     apt_update_once
     if apt_has meshcore-uconsole; then
       apt_install meshcore-uconsole
+      # The AIO v2 LoRa radio is powered by GPIO 16. The app only drives it when the HG AIOv2 preset
+      # is picked, so the launcher sets it every time (otherwise: "TX completion timeout").
+      if [ "$HCONSOLE_DRY" != 1 ] && [ -f /usr/share/applications/meshcore-console.desktop ]; then
+        mkdir -p "$APPS_DIR"
+        sed 's|^Exec=meshcore-console|Exec=env MESHCORE_EN_PINS=16 meshcore-console|' \
+          /usr/share/applications/meshcore-console.desktop >"$APPS_DIR/meshcore-console.desktop"
+      fi
       ok "MeshCore node app installed - open 'MeshCore', Settings > Hardware > 'uConsole HG AIOv2'"
       note "Check the radio any time with: meshcore-console doctor"
     else
