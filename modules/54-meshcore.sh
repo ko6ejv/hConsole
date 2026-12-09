@@ -1,7 +1,7 @@
 # name: MeshCore
 # group: Mesh
 # desc: MeshCore node on the AIO LoRa radio (meshcore-uconsole app) + meshcore-cli for companion radios
-# desktop: *meshcore-uconsole*.desktop
+# desktop: meshcore-console.desktop *meshcore-uconsole*.desktop
 # default: ON
 m_install() {
   ensure_pipx
