@@ -23,6 +23,16 @@ m_install() {
     [ "$HCONSOLE_DRY" = 1 ] || printf '[connection]\nwifi.powersave = 2\n' | sudo tee /etc/NetworkManager/conf.d/hconsole-wifi-powersave.conf >/dev/null
     ok "WiFi power-save off (applies after reconnect/reboot)"
   fi
+  # Some uConsole images can't rebuild an initramfs ("failed to determine device for /"), which
+  # leaves dpkg half-configured and breaks every later install. Their kernel boots without one
+  # (no initramfs line in config.txt), so turn the rebuild off and finish any stuck packages.
+  if [ "$HCONSOLE_DRY" != 1 ] && [ -f /etc/initramfs-tools/update-initramfs.conf ] \
+     && ! grep -q '^initramfs' /boot/firmware/config.txt 2>/dev/null \
+     && grep -q '^update_initramfs=yes' /etc/initramfs-tools/update-initramfs.conf; then
+    sudo sed -i 's/^update_initramfs=.*/update_initramfs=no/' /etc/initramfs-tools/update-initramfs.conf
+    note "initramfs rebuilds off (this kernel doesn't use one)"
+  fi
+  [ "$HCONSOLE_DRY" = 1 ] || run sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a
   # GridTracker's old apt repo is gone and breaks apt-get update for everything - remove it if present
   if [ -f /etc/apt/sources.list.d/gridtracker.list ] && [ "$HCONSOLE_DRY" != 1 ]; then
     sudo rm -f /etc/apt/sources.list.d/gridtracker.list

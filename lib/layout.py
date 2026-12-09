@@ -175,15 +175,14 @@ def restart_desktop():
 
 
 def pick_wallpaper():
-    """Re-render the title in Future Earth if it's installed here; else use the shipped wallpaper."""
+    """Render the wallpaper with this station's callsign; fall back to the shipped one."""
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import wallpaper
-        if wallpaper.future_earth():
-            out = os.path.join(HOME, ".config", "hconsole", "wallpaper.png")
-            os.makedirs(os.path.dirname(out), exist_ok=True)
-            wallpaper.render(out)
-            return out
+        out = os.path.join(HOME, ".config", "hconsole", "wallpaper.png")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        wallpaper.render(out)            # your callsign (and Future Earth if installed)
+        return out
     except Exception:   # no PIL, bad font file... the shipped one is fine
         pass
     return WALLPAPER

@@ -21,6 +21,7 @@ hConsole $VERSION - ham radio tools for the uConsole
   hconsole --dry-run ...   show what would happen, change nothing
   hconsole --update        update hConsole itself, then open the checklist
   hconsole --desktop       put desktop icons on for everything already installed
+  hconsole --callsign      set or change your callsign and grid (desktop + Field Tools)
   hconsole --fix-keyring   reset a forgotten keyring password (backs up the old one, no more prompts)
   hconsole --layout        sort icons into VHF/UHF | HF | DIGITAL | ISM MESH zones + taskbar favourites
 
@@ -126,6 +127,7 @@ main() {
       --desktop) mode=desktop ;;
       --layout) mode=layout ;;
       --fix-keyring) mode=keyring ;;
+      --callsign) mode=callsign ;;
       --dry-run) export HCONSOLE_DRY=1 ;;
       --update) git -C "$HCONSOLE_ROOT" pull --ff-only -q && exec "$0" ;;
       -h|--help) usage; exit 0 ;;
@@ -148,6 +150,7 @@ main() {
   fi
   if [ "$mode" = layout ]; then desktop_layout; exit 0; fi
   if [ "$mode" = keyring ]; then fix_keyring; exit 0; fi
+  if [ "$mode" = callsign ]; then station_setup force; desktop_layout; exit 0; fi
 
   local chosen=()
   case "$mode" in
@@ -156,6 +159,7 @@ main() {
     only) IFS=',' read -r -a chosen <<<"$only" ;;
     menu) mapfile -t chosen < <(pick_menu) || exit 0 ;;
   esac
+  [ "$HCONSOLE_DRY" = 1 ] || station_setup
   [ ${#chosen[@]} -eq 0 ] && { echo "Nothing selected."; exit 0; }
   for id in "${chosen[@]}"; do
     [ -n "${M_FILE[$id]:-}" ] || { echo "unknown module: $id (see hconsole --list)"; exit 1; }

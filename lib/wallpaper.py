@@ -5,7 +5,7 @@ Uses the Future Earth font when it is installed on this machine (it's free for p
 hConsole can't ship it), otherwise the bundled Audiowide (SIL Open Font License).
     python3 lib/wallpaper.py OUT.png
 """
-import glob, os, subprocess, sys
+import configparser, glob, os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.join(ROOT, "docs", "wallpaper-base.png")
@@ -29,9 +29,17 @@ def future_earth():
     return None
 
 
-def render(out, font_path=None):
+def station_call():
+    c = configparser.ConfigParser()
+    c.read(os.path.expanduser("~/.config/hconsole/station.ini"))
+    call = c.get("station", "callsign", fallback="").strip().upper()
+    return "" if call in ("", "N0CALL") else call
+
+
+def render(out, font_path=None, call=None):
     from PIL import Image, ImageDraw, ImageFont
     font_path = font_path or future_earth() or AUDIOWIDE
+    call = station_call() if call is None else call
     img = Image.open(BASE).convert("RGB")
     d = ImageDraw.Draw(img)
     W, H = img.size
@@ -47,6 +55,12 @@ def render(out, font_path=None):
     d.rectangle(((W - widest) // 2 - 16, int(H * 0.62) - 10, (W + widest) // 2 + 16, y + 2), fill=(0, 0, 0))
     for text, font, x, ty, _ in lines:
         d.text((x, ty), text, font=font, fill=INK)
+    # the owner's callsign, bottom right
+    if call:
+        f = ImageFont.truetype(font_path, 20)
+        text = f"hCONSOLE  {call}"
+        l, t, r, b = d.textbbox((0, 0), text, font=f)
+        d.text((W - (r - l) - 14 - l, H - (b - t) - 12 - t), text, font=f, fill=(0x3a, 0x26, 0x00))
     img.save(out)
     return font_path
 

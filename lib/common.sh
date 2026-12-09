@@ -148,3 +148,53 @@ ensure_pipx() {
 
 is_uconsole() { grep -qi 'clockworkpi-uconsole' /boot/firmware/config.txt 2>/dev/null; }
 board_model() { tr -d '\0' </proc/device-tree/model 2>/dev/null || echo unknown; }
+
+# --- station (callsign / grid), shared by the wallpaper and the Field Tools ---
+STATION_INI="$HOME/.config/hconsole/station.ini"
+station_template() {
+  [ -f "$STATION_INI" ] && return 0
+  mkdir -p "$(dirname "$STATION_INI")"
+  cat >"$STATION_INI" <<'INI'
+# ZBM2 Field Tools settings. GPS (gpsd) is used when it has a fix; grid is the fallback.
+[station]
+callsign = N0CALL
+grid =
+elev_m = 0
+
+# Radio control through Hamlib rigctld. Leave model blank if you start rigctld yourself.
+# Find your model number with: rigctl -l
+[rig]
+host = 127.0.0.1
+port = 4532
+model =
+device = /dev/ttyUSB0
+baud =
+
+# Repeaters near your GPS position. Sources: hearham (free, US/Canada and more), papa (SoCal PAPA system).
+# csv = a CHIRP or RepeaterBook export of your own, merged in.
+[repeaters]
+sources = hearham,papa
+radius_km = 80
+csv =
+INI
+}
+station_get() { sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$STATION_INI" 2>/dev/null | head -1; }
+station_set() {   # station_set key value  (in the [station] section)
+  if grep -q "^$1[[:space:]]*=" "$STATION_INI"; then sed -i "0,/^$1[[:space:]]*=.*/s//$1 = $2/" "$STATION_INI"
+  else sed -i "/^\[station\]/a $1 = $2" "$STATION_INI"; fi
+}
+# Ask for callsign + grid once (or again with: hconsole --callsign)
+station_setup() {
+  local force="${1:-}" call grid
+  station_template
+  call="$(station_get callsign)"; grid="$(station_get grid)"
+  if [ -z "$force" ] && [ -n "$call" ] && [ "$call" != N0CALL ]; then return 0; fi
+  [ -t 0 ] || [ -r /dev/tty ] || return 0
+  call="$(whiptail --title "hConsole - your station" --inputbox "Your callsign (shown on the desktop, used for POTA spots):" 9 60 "${call/N0CALL/}" 3>&1 1>&2 2>&3 </dev/tty)" || return 0
+  call="$(printf '%s' "$call" | tr '[:lower:]' '[:upper:]' | tr -cd 'A-Z0-9/')"
+  grid="$(whiptail --title "hConsole - your station" --inputbox "Your grid square (e.g. DM12ls), blank to use GPS:" 9 60 "$grid" 3>&1 1>&2 2>&3 </dev/tty)" || grid=""
+  grid="$(printf '%s' "$grid" | tr -cd 'A-Za-z0-9')"
+  [ -n "$call" ] && station_set callsign "$call"
+  station_set grid "$grid"
+  ok "station: ${call:-N0CALL} ${grid}"
+}
