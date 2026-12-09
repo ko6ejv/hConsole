@@ -159,9 +159,13 @@ def find_launcher(pattern):
     """Bare .desktop file name for a favourite (glob patterns allowed), or None if not installed."""
     for d in (os.path.join(HOME, ".local", "share", "applications"), "/usr/share/applications",
               "/usr/local/share/applications", "/var/lib/flatpak/exports/share/applications"):
-        hits = sorted(glob.glob(os.path.join(d, pattern)))
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        hits = [n for n in names if fnmatch.fnmatch(n.lower(), pattern.lower())]   # any case
         if hits:
-            return os.path.basename(hits[0])
+            return hits[0]
     return None
 
 

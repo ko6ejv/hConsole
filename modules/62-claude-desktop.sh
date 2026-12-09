@@ -1,7 +1,7 @@
 # name: Claude Desktop
 # group: Remote
 # desc: Anthropic's official Claude app for Linux (chat, Cowork, Claude Code) - beta, needs a paid plan
-# desktop: *claude*.desktop
+# desktop: *claude*.desktop *Claude*.desktop
 # default: ON
 m_install() {
   apt_install curl gnupg
